@@ -163,7 +163,7 @@ impl Default for Prefs {
             cache_mb: 1024,
             scrobble: true,
             theme: "SYSTEM".into(),
-            dynamic_color: false,
+            dynamic_color: true,
             reduce_transparency: false,
             song_sort: "TITLE".into(),
             song_sort_ascending: true,
