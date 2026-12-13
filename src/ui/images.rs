@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Artwork, always through your own server (an artist picture elsewhere comes through the server's
+//! own artwork address) or from the files on this phone. Kept in memory and in
+//! ~/.cache/navictrl/images (named by a hash, not by title).
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use adw::prelude::*;
+use gtk::{gdk, glib};
+use sha2::Digest;
+
+use crate::rt;
+
+thread_local! {
+    static MEMORY: RefCell<HashMap<String, gdk::Texture>> = RefCell::new(HashMap::new());
+    static ORDER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+const MEMORY_MAX: usize = 400;
+
+fn cache_dir() -> std::path::PathBuf {
+    glib::user_cache_dir().join("navictrl").join("images")
+}
+
+fn cache_file(url: &str) -> std::path::PathBuf {
+    // Keyed without the sign-in parameters, which change every session.
+    cache_dir().join(hex::encode(sha2::Sha256::digest(crate::api::auth_free_key(url).as_bytes())))
+}
+
+fn remember(url: &str, tex: &gdk::Texture) {
+    MEMORY.with(|m| m.borrow_mut().insert(url.to_string(), tex.clone()));
+    ORDER.with(|o| {
+        let mut o = o.borrow_mut();
+        o.push(url.to_string());
+        if o.len() > MEMORY_MAX {
+            let old = o.remove(0);
+            MEMORY.with(|m| m.borrow_mut().remove(&old));
+        }
+    });
+}
+
+async fn fetch(url: String) -> Option<Vec<u8>> {
+    if let Some(spec) = url.strip_prefix(crate::api::local::COVER_SCHEME) {
+        let spec = spec.to_string();
+        return tokio::task::spawn_blocking(move || crate::api::local::cover_bytes(&spec).ok()).await.ok().flatten();
+    }
+    let parsed = url::Url::parse(&url).ok()?;
+    if !crate::api::cleartext_allowed(&parsed) {
+        return None;
+    }
+    let r = crate::api::http().get(&url).send().await.ok()?;
+    if !r.status().is_success() {
+        return None;
+    }
+    Some(r.bytes().await.ok()?.to_vec())
+}
+
+/// The picture at `url` (artwork on your server, or on this phone), from memory, the disk cache or the source.
+pub async fn texture(url: String) -> Option<gdk::Texture> {
+    if let Some(t) = MEMORY.with(|m| m.borrow().get(&url).cloned()) {
+        return Some(t);
+    }
+    let file = cache_file(&url);
+    let u2 = url.clone();
+    let bytes = rt::run(async move {
+        // A month at most.
+        if let Ok(meta) = std::fs::metadata(&file) {
+            if meta.modified().ok().and_then(|m| m.elapsed().ok()).is_some_and(|age| age.as_secs() < 30 * 86_400) {
+                if let Ok(b) = std::fs::read(&file) {
+                    return Some(b);
+                }
+            }
+        }
+        let b = fetch(u2).await?;
+        let _ = std::fs::create_dir_all(cache_dir());
+        let _ = std::fs::write(&file, &b);
+        Some(b)
+    })
+    .await?;
+    let tex = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()?;
+    remember(&url, &tex);
+    Some(tex)
+}
+
+/// Loads `url` into `pic` (keeps whatever is there when it can't be loaded). A picture reused for
+/// another item before this one arrives isn't overwritten.
+pub fn load(pic: &gtk::Picture, url: &str) {
+    unsafe { pic.set_data("navictrl-url", url.to_string()) };
+    if let Some(t) = MEMORY.with(|m| m.borrow().get(url).cloned()) {
+        pic.set_paintable(Some(&t));
+        return;
+    }
+    let weak = pic.downgrade();
+    let url = url.to_string();
+    rt::spawn_local(async move {
+        let Some(tex) = texture(url.clone()).await else {
+            if let Some(p) = weak.upgrade() {
+                p.add_css_class("art-failed");
+            }
+            return;
+        };
+        if let Some(p) = weak.upgrade() {
+            let current = unsafe { p.data::<String>("navictrl-url").map(|u| u.as_ref().clone()) };
+            if current.as_deref() == Some(url.as_str()) {
+                p.set_paintable(Some(&tex));
+            }
+        }
+    });
+}
+
+/// Artwork of a fixed size: the picture over a plain placeholder with the item's name (ArtImage).
+pub fn art(url: Option<&str>, width: i32, height: i32, placeholder: Option<&str>, css: &str) -> gtk::Overlay {
+    let o = gtk::Overlay::builder().css_classes(["art", css]).overflow(gtk::Overflow::Hidden).build();
+    if width > 0 || height > 0 {
+        o.set_size_request(width, height);
+    }
+    let ph = gtk::Box::builder().css_classes(["art-placeholder"]).hexpand(true).vexpand(true).build();
+    match placeholder {
+        Some(icon) if icon.starts_with("icon:") => {
+            ph.append(&gtk::Image::builder().icon_name(&icon[5..]).pixel_size((width.min(height) / 3).clamp(16, 96)).css_classes(["dim-label"]).hexpand(true).valign(gtk::Align::Center).build());
+        }
+        Some(text) if !text.is_empty() => {
+            let l = gtk::Label::builder().label(text).wrap(true).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["art-placeholder-text"]).hexpand(true).valign(gtk::Align::Center).build();
+            l.set_max_width_chars(12);
+            ph.append(&l);
+        }
+        _ => {
+            let i = gtk::Image::builder().icon_name("audio-x-generic-symbolic").pixel_size(24).css_classes(["dim-label"]).hexpand(true).valign(gtk::Align::Center).build();
+            ph.append(&i);
+        }
+    }
+    o.set_child(Some(&ph));
+    if let Some(u) = url {
+        let pic = gtk::Picture::builder().content_fit(gtk::ContentFit::Cover).hexpand(true).vexpand(true).build();
+        load(&pic, u);
+        o.add_overlay(&pic);
+    }
+    o
+}
+
+/// A square picture that can be pointed at another address later (recycled list rows, the player).
+/// `size` <= 0 fills the space given.
+pub fn art_slot(size: i32, icon: &str, css: &str) -> (gtk::Overlay, std::rc::Rc<dyn Fn(Option<&str>)>) {
+    let o = gtk::Overlay::builder().css_classes(["art", css]).overflow(gtk::Overflow::Hidden).build();
+    if size > 0 {
+        o.set_size_request(size, size);
+        o.set_hexpand(false);
+        o.set_vexpand(false);
+        o.set_valign(gtk::Align::Center);
+    }
+    let ph = gtk::Box::builder().css_classes(["art-placeholder"]).hexpand(true).vexpand(true).build();
+    ph.append(&gtk::Image::builder().icon_name(icon).pixel_size(if size > 0 { (size / 3).clamp(16, 96) } else { 64 }).css_classes(["dim-label"]).hexpand(true).valign(gtk::Align::Center).build());
+    o.set_child(Some(&ph));
+    let pic = gtk::Picture::builder().content_fit(gtk::ContentFit::Cover).hexpand(true).vexpand(true).build();
+    o.add_overlay(&pic);
+    let last: std::rc::Rc<RefCell<Option<String>>> = std::rc::Rc::new(RefCell::new(None));
+    let set: std::rc::Rc<dyn Fn(Option<&str>)> = std::rc::Rc::new(move |url: Option<&str>| {
+        if last.borrow().as_deref() == url {
+            return;
+        }
+        last.replace(url.map(str::to_string));
+        pic.set_paintable(gdk::Paintable::NONE);
+        unsafe { pic.set_data("navictrl-url", String::new()) };
+        if let Some(u) = url {
+            load(&pic, u);
+        }
+    });
+    (o, set)
+}
+
+/// Clears the disk and memory cache (signing out, Forgot PIN).
+pub fn clear_cache() {
+    let _ = std::fs::remove_dir_all(cache_dir());
+    let _ = MEMORY.try_with(|m| m.borrow_mut().clear());
+}

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=NaviCtrl
+GenericName=Music player
+Comment=A full music player for your Navidrome server
+Exec=navictrl
+Icon=com.vknxworks.NaviCtrl
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;GTK;
+Keywords=Navidrome;Subsonic;music;songs;playlists;lyrics;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

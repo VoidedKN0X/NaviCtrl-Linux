@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pub mod detail;
+pub mod egg;
+pub mod favourites;
+pub mod fmt;
+pub mod home;
+pub mod images;
+pub mod list;
+pub mod lock;
+pub mod playlists;
+pub mod rows;
+pub mod search;
+pub mod settings;
+pub mod signin;
+pub mod songs;
+pub mod util;
+pub mod widgets;
+pub mod window;
+pub mod you;
+
+use window::Window;
+
+/// Opens what a notification, the MPRIS "Raise" or NAVICTRL_PAGE points at (for checking screens on a
+/// device): a tab name, "album/<id>", "artist/<id>", "playlist/<id>", "you", "settings", "equalizer",
+/// "accounts", "downloads", "shares", "signin", "now-playing", "panel/lyrics|queue|sleep",
+/// "shuffle-all", "play-album/<id>", "menu-song/<id>", "app-lock", "backup-restore/<file>".
+pub fn open_target(win: &Window, target: &str) {
+    let parts: Vec<&str> = target.splitn(2, '/').collect();
+    let arg = parts.get(1).copied().unwrap_or("");
+    match parts[0] {
+        "songs" | "favourites" | "playlists" | "search" => win.select_tab(parts[0]),
+        "album" if !arg.is_empty() => detail::open_album(win, arg),
+        "artist" if !arg.is_empty() => detail::open_artist(win, arg),
+        "playlist" if !arg.is_empty() => detail::open_playlist(win, arg),
+        "you" => you::open(win),
+        "settings" => settings::open(win),
+        "equalizer" => settings::open_equalizer(win),
+        "accounts" => you::accounts_page(win),
+        "downloads" => you::open_downloads(win),
+        "shares" => you::open_shares(win),
+        "signin" => signin::open_add(win),
+        "now-playing" => crate::music::open_now_playing(win),
+        "panel" => crate::music::open_panel(win, arg),
+        "shuffle-all" => crate::music::shuffle_all(),
+        "play-album" if !arg.is_empty() => {
+            let Ok(c) = crate::data::accounts::require() else { return };
+            let id = arg.to_string();
+            widgets::spawn(win, async move { Ok(c.album(&id).await?.song) }, |s| crate::music::play(s, 0));
+        }
+        "download-album" if !arg.is_empty() => {
+            let Ok(c) = crate::data::accounts::require() else { return };
+            let id = arg.to_string();
+            widgets::spawn(win, async move { Ok(c.album(&id).await?.song) }, |s| crate::data::downloads::enqueue(&s));
+        }
+        "menu-song" if !arg.is_empty() => {
+            let Ok(c) = crate::data::accounts::require() else { return };
+            let (id, w) = (arg.to_string(), win.clone());
+            widgets::spawn(win, async move { c.song(&id).await }, move |s| rows::song_sheet(&w, &s, vec![]));
+        }
+        "sort" => win.select_tab("songs"),
+        "app-lock" => lock::pin_request(win, lock::Request::Enable, || {}),
+        "backup-export" => settings::export(win),
+        _ => {}
+    }
+}
