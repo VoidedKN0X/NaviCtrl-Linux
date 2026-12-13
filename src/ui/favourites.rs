@@ -56,8 +56,9 @@ pub fn tab(win: &Window) -> gtk::Widget {
             stack.set_visible_child_name("content");
         })
     };
+    let me: Rc<RefCell<Option<Rc<dyn Fn(bool)>>>> = Rc::new(RefCell::new(None));
     let load: Rc<dyn Fn(bool)> = {
-        let (w, stack, data, show) = (win.clone(), stack.clone(), data.clone(), show.clone());
+        let (w, stack, data, show, me) = (win.clone(), stack.clone(), data.clone(), show.clone(), me.clone());
         Rc::new(move |quiet: bool| {
             // Music on this phone keeps its favourites in a file that may not open.
             if accounts::active().is_some_and(|s| s.account.is_local()) && crate::api::local::unreadable() {
@@ -75,7 +76,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 }
                 stack.set_visible_child_name("loading");
             }
-            let (stack, data, show) = (stack.clone(), data.clone(), show.clone());
+            let (stack, data, show, retry) = (stack.clone(), data.clone(), show.clone(), me.borrow().clone());
             rt::spawn_local(async move {
                 match rt::run(async move { c.starred().await }).await {
                     Ok(s) => {
@@ -86,7 +87,14 @@ pub fn tab(win: &Window) -> gtk::Widget {
                         if let Some(c) = stack.child_by_name("content") {
                             stack.remove(&c);
                         }
-                        stack.add_named(&widgets::error_view(&e, || {}), Some("content"));
+                        stack.add_named(
+                            &widgets::error_view(&e, move || {
+                                if let Some(r) = &retry {
+                                    r(false)
+                                }
+                            }),
+                            Some("content"),
+                        );
                         stack.set_visible_child_name("content");
                     }
                 }
@@ -102,6 +110,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     };
     outer.append(&chips);
     outer.append(&stack);
+    me.replace(Some(load.clone()));
     load(false);
     // Hearts changed anywhere (including here) refresh the list, a moment later.
     {

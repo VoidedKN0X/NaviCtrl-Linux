@@ -587,6 +587,21 @@ mod tests {
         assert!(get_url(LRCLIB, &song).unwrap().contains("duration=200"));
     }
 
+    /// Asks the real LRCLIB (read-only): `cargo test -- --ignored lrclib_live`.
+    #[test]
+    #[ignore]
+    fn lrclib_live() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let song = Song { title: "Bohemian Rhapsody".into(), artist: Some("Queen".into()), album: Some("A Night at the Opera".into()), duration: Some(355), ..Default::default() };
+        match rt.block_on(lrclib_find(&song)).unwrap() {
+            Lookup::Found(l) => {
+                assert!(l.synced && l.lines.len() > 20);
+                assert_eq!(l.source, LyricsSource::Lrclib);
+            }
+            Lookup::None => panic!("no lyrics"),
+        }
+    }
+
     #[test]
     fn current() {
         let lines = vec![LyricLine { start: Some(0), value: "a".into() }, LyricLine { start: Some(5000), value: "b".into() }];

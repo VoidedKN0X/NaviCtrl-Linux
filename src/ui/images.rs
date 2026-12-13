@@ -45,6 +45,9 @@ async fn fetch(url: String) -> Option<Vec<u8>> {
         let spec = spec.to_string();
         return tokio::task::spawn_blocking(move || crate::api::local::cover_bytes(&spec).ok()).await.ok().flatten();
     }
+    // A few pictures at a time, so a long list doesn't hold up everything else on a slow connection.
+    static SLOTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
+    let _slot = SLOTS.get_or_init(|| tokio::sync::Semaphore::new(6)).acquire().await.ok()?;
     let parsed = url::Url::parse(&url).ok()?;
     if !crate::api::cleartext_allowed(&parsed) {
         return None;

@@ -44,13 +44,8 @@ fn playlist_row(win: &Window, pl: &Playlist, user: &str) -> gtk::Widget {
     let b = gtk::Button::builder().css_classes(["list-button"]).child(&r).build();
     let (w, id) = (win.clone(), pl.id.clone());
     b.connect_clicked(move |_| crate::ui::detail::open_playlist(&w, &id));
-    let lp = gtk::GestureLongPress::new();
     let (w, p2) = (win.clone(), pl.clone());
-    lp.connect_pressed(move |g, _, _| {
-        g.set_state(gtk::EventSequenceState::Claimed);
-        rows::playlist_sheet(&w, &p2);
-    });
-    b.add_controller(lp);
+    rows::on_long_press(&b, move || rows::playlist_sheet(&w, &p2));
     b.upcast()
 }
 

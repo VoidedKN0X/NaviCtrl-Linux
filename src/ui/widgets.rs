@@ -42,7 +42,7 @@ pub fn column() -> gtk::Box {
     b
 }
 
-/// Big tab title ("Movies").
+/// Big tab title ("Songs").
 pub fn tab_title(text: &str) -> gtk::Label {
     gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).build()
 }

@@ -273,6 +273,14 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
     let only = gtk::ToggleButton::builder().icon_name("folder-download-symbolic").css_classes(["square-button"]).valign(gtk::Align::Center).active(prefs::load().downloaded_only).build();
     let set_tip = |b: &gtk::ToggleButton| b.set_tooltip_text(Some(if b.is_active() { t("Show all songs") } else { t("Show downloaded songs only") }));
     set_tip(&only);
+    {
+        let o = only.clone();
+        prefs::watch(&only, move |p| {
+            if o.is_active() != p.downloaded_only {
+                o.set_active(p.downloaded_only);
+            }
+        });
+    }
     only.connect_toggled(move |b| {
         set_tip(b);
         let on = b.is_active();

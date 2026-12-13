@@ -42,6 +42,8 @@ pub fn open_target(win: &Window, target: &str) {
         "now-playing" => crate::music::open_now_playing(win),
         "panel" => crate::music::open_panel(win, arg),
         "shuffle-all" => crate::music::shuffle_all(),
+        "resume" => crate::music::resume_from_other_device(),
+        "play-songs" => crate::music::play_song_list(crate::api::models::SongSort::Title, true, arg.parse().unwrap_or(0)),
         "play-album" if !arg.is_empty() => {
             let Ok(c) = crate::data::accounts::require() else { return };
             let id = arg.to_string();

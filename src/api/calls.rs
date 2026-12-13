@@ -311,3 +311,4 @@ mod tests {
         assert_eq!(super::strip_html("A <b>band</b>. <a href=\"x\">Read more on Last.fm</a>"), "A band.");
     }
 }
+

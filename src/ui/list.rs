@@ -64,6 +64,7 @@ impl RowList {
                         }
                         cell.append(&widget);
                         item.set_activatable(false);
+                        item.set_selectable(false);
                     }
                     Row::Disc(n) => {
                         let b = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -72,6 +73,7 @@ impl RowList {
                         b.append(&crate::ui::widgets::label(&f("Disc {a0}", &[("a0", &n)])));
                         cell.append(&b);
                         item.set_activatable(false);
+                        item.set_selectable(false);
                     }
                     Row::Song(i) => {
                         let sr: Rc<SongRow> = match unsafe { item.data::<Rc<SongRow>>("song-row") } {
@@ -90,7 +92,8 @@ impl RowList {
                         }
                         sr.set(song.map(|s| (s, i)));
                         cell.append(&sr.root);
-                        item.set_activatable(true);
+                        item.set_activatable(false);
+                        item.set_selectable(false);
                     }
                 }
             });
@@ -104,7 +107,7 @@ impl RowList {
             }
         });
         let model = gtk::NoSelection::new(Some(store.clone()));
-        let view = gtk::ListView::builder().model(&model).factory(&factory).single_click_activate(true).css_classes(["row-list"]).build();
+        let view = gtk::ListView::builder().model(&model).factory(&factory).single_click_activate(false).css_classes(["row-list"]).build();
         {
             let (store, ctx, songs) = (store.clone(), ctx.clone(), songs.clone());
             view.connect_activate(move |_, pos| {

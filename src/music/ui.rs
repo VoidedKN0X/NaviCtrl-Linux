@@ -390,9 +390,58 @@ pub fn open_now_playing(win: &Window) {
         glib::ControlFlow::Continue
     });
 
+    // Wide screens (tablets, landscape): Up next and Lyrics beside the player instead of in a sheet.
+    let side = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    side.set_hexpand(true);
+    side.set_visible(false);
+    let side_stack = gtk::Stack::builder().vexpand(true).build();
+    let side_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    side_buttons.set_margin_start(16);
+    side_buttons.set_margin_top(8);
+    let (q_b, _) = panel_button("view-list-symbolic", t("Up next"));
+    let (l_b, _) = panel_button("format-text-plaintext-symbolic", t("Lyrics"));
+    q_b.set_hexpand(false);
+    l_b.set_hexpand(false);
+    let w3 = win.clone();
+    let (s_b, _) = panel_button("weather-clear-night-symbolic", t("Sleep"));
+    s_b.set_hexpand(false);
+    s_b.connect_clicked(move |_| sleep_sheet(&w3));
+    side_buttons.append(&q_b);
+    side_buttons.append(&l_b);
+    side_buttons.append(&s_b);
+    side.append(&side_buttons);
+    side.append(&side_stack);
+    let show_side = {
+        let (side_stack, q_b, l_b) = (side_stack.clone(), q_b.clone(), l_b.clone());
+        Rc::new(move |which: &str| {
+            if let Some(old) = side_stack.child_by_name("panel") {
+                side_stack.remove(&old);
+            }
+            let w = if which == "lyrics" { lyrics_panel() } else { Some(queue_panel()) };
+            if let Some(w) = w {
+                side_stack.add_named(&w, Some("panel"));
+            }
+            if which == "lyrics" { l_b.add_css_class("selected"); q_b.remove_css_class("selected") } else { q_b.add_css_class("selected"); l_b.remove_css_class("selected") }
+        })
+    };
+    let sq = show_side.clone();
+    q_b.connect_clicked(move |_| sq("queue"));
+    let sl = show_side.clone();
+    l_b.connect_clicked(move |_| sl("lyrics"));
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    stack.set_hexpand(true);
+    row.append(&stack);
+    row.append(&side);
+    let bin = adw::BreakpointBin::builder().width_request(360).height_request(294).child(&row).build();
+    let wide = adw::Breakpoint::new(adw::BreakpointCondition::parse("min-width: 700sp and min-aspect-ratio: 4/3").unwrap_or_else(|_| adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp)));
+    wide.add_setter(&side, "visible", Some(&true.to_value()));
+    wide.add_setter(&panels, "visible", Some(&false.to_value()));
+    let ss = show_side.clone();
+    wide.connect_apply(move |_| ss("queue"));
+    bin.add_breakpoint(wide);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
-    tv.set_content(Some(&stack));
+    tv.set_content(Some(&bin));
     let page = adw::NavigationPage::builder().title(t("Now playing")).tag("now-playing").child(&tv).build();
     win.push(&page);
 }
@@ -442,7 +491,14 @@ fn sleep_sheet(win: &Window) {
 /// The song's lyrics: from the cache, your server or LRCLIB. Synced lyrics follow the music
 /// (the line being sung stays a third of the way down unless you scrolled), tap a line to jump there.
 fn lyrics_sheet(win: &Window) {
-    let Some(song) = super::state().current else { return };
+    if let Some(w) = lyrics_panel() {
+        sheet(win, t("Lyrics"), &w);
+    }
+}
+
+/// The lyrics panel (in a sheet on phones, beside the player on wide screens).
+fn lyrics_panel() -> Option<gtk::Widget> {
+    let song = super::state().current?;
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     head.set_margin_start(20);
@@ -456,7 +512,6 @@ fn lyrics_sheet(win: &Window) {
     col.append(&head);
     let stack = gtk::Stack::builder().vexpand(true).build();
     col.append(&stack);
-    sheet(win, t("Lyrics"), &col);
     let current_id = Rc::new(RefCell::new(String::new()));
     let load: Rc<dyn Fn(crate::api::models::Song, bool)> = {
         let (stack, source, again) = (stack.clone(), source.clone(), again.clone());
@@ -517,6 +572,7 @@ fn lyrics_sheet(win: &Window) {
             }
         }
     });
+    Some(col.upcast())
 }
 
 fn lyrics_view(l: Lyrics) -> gtk::Widget {
@@ -588,6 +644,11 @@ fn lyrics_view(l: Lyrics) -> gtk::Widget {
 
 /// Up next: tap a song to play it, drag to reorder, × to remove; Clear empties what's after this song.
 fn queue_sheet(win: &Window) {
+    sheet(win, t("Up next"), &queue_panel());
+}
+
+/// The Up next panel (in a sheet on phones, beside the player on wide screens).
+fn queue_panel() -> gtk::Widget {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     head.set_margin_start(20);
@@ -605,7 +666,6 @@ fn queue_sheet(win: &Window) {
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["queue-list"]).build();
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&list).build();
     col.append(&sc);
-    sheet(win, t("Up next"), &col);
     list.connect_row_activated(|_, r| super::skip_to(r.index().max(0) as usize));
     let shown: Rc<RefCell<Vec<u64>>> = Rc::new(RefCell::new(vec![]));
     let shown_index = Rc::new(Cell::new(usize::MAX));
@@ -692,6 +752,7 @@ fn queue_sheet(win: &Window) {
     };
     fill(&super::state());
     super::watch(&list, fill);
+    col.upcast()
 }
 
 /// Opens the "lyrics", "queue" (Up next) or "sleep" panel of Now playing.

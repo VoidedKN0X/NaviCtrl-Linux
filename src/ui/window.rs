@@ -127,7 +127,7 @@ impl Window {
     }
 
     /// Puts the mini player above the tab bar on the tabs, under pushed screens, and nowhere on the
-    /// Now playing screen, the video player and the lock screens.
+    /// Now playing screen and the lock screens.
     pub fn place_mini_player(&self) {
         let mini = crate::music::mini_player(self);
         let tag = self.0.nav.visible_page().and_then(|p| p.tag()).map(|t| t.to_string()).unwrap_or_default();

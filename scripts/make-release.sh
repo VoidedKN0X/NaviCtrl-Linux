@@ -12,8 +12,8 @@ cp data/com.vknxworks.NaviCtrl.desktop data/icons/com.vknxworks.NaviCtrl.png LIC
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs NaviCtrl for the current user (no root). Run on the phone:  sh install.sh
-# Needs: gtk4.0 libadwaita gnome-keyring (gst-plugins-good, gst-plugins-bad and gst-libav for playback)
-#   sudo apk add gtk4.0 libadwaita gnome-keyring gst-plugins-good gst-plugins-bad gst-libav
+# Needs: gtk4.0 libadwaita gnome-keyring (gst-plugins-base, gst-plugins-good and gst-libav for playback)
+#   sudo apk add gtk4.0 libadwaita gnome-keyring gst-plugins-base gst-plugins-good gst-libav
 set -eu
 cd "$(dirname "$0")"
 mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps

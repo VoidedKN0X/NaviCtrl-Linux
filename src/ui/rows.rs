@@ -89,6 +89,25 @@ pub fn send_link(win: &Window, url: &str) {
     win.toast(t("Link copied"));
 }
 
+/// Makes `w` call `f` on a long press or a right click (the menu).
+pub fn on_long_press(w: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    let f = Rc::new(f);
+    let lp = gtk::GestureLongPress::new();
+    lp.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let f2 = f.clone();
+    lp.connect_pressed(move |g, _, _| {
+        g.set_state(gtk::EventSequenceState::Claimed);
+        f2();
+    });
+    w.add_controller(lp);
+    let rc = gtk::GestureClick::builder().button(3).build();
+    rc.connect_released(move |g, _, _, _| {
+        g.set_state(gtk::EventSequenceState::Claimed);
+        f();
+    });
+    w.add_controller(rc);
+}
+
 // ---------------------------------------------------------------- the menu sheet
 
 /// A bottom sheet with a header (artwork, title, details) and a list of actions.
@@ -493,13 +512,28 @@ impl SongRow {
         };
         let om = open_menu.clone();
         menu.connect_clicked(move |_| om());
-        let lp = gtk::GestureLongPress::new();
+        // Tap: play from here (not when the menu button was tapped).
+        let click = gtk::GestureClick::new();
+        {
+            let (bound, ctx) = (bound.clone(), ctx.clone());
+            click.connect_released(move |g, n, x, y| {
+                if n != 1 {
+                    return;
+                }
+                if let Some(w) = g.widget() {
+                    if w.pick(x, y, gtk::PickFlags::DEFAULT).is_some_and(|hit| hit.ancestor(gtk::Button::static_type()).is_some()) {
+                        return;
+                    }
+                }
+                let i = bound.borrow().as_ref().map(|(_, i)| *i);
+                if let Some(i) = i {
+                    (ctx.on_play)(i);
+                }
+            });
+        }
+        root.add_controller(click);
         let om = open_menu.clone();
-        lp.connect_pressed(move |g, _, _| {
-            g.set_state(gtk::EventSequenceState::Claimed);
-            om();
-        });
-        root.add_controller(lp);
+        on_long_press(&root, move || om());
         Self { root, bound, fill }
     }
 
@@ -524,13 +558,8 @@ pub fn album_card(win: &Window, album: &Album, width: i32) -> gtk::Widget {
     b.set_child(Some(&col));
     let (w, id) = (win.clone(), album.id.clone());
     b.connect_clicked(move |_| crate::ui::detail::open_album(&w, &id));
-    let lp = gtk::GestureLongPress::new();
     let (w, a) = (win.clone(), album.clone());
-    lp.connect_pressed(move |g, _, _| {
-        g.set_state(gtk::EventSequenceState::Claimed);
-        album_sheet(&w, &a);
-    });
-    b.add_controller(lp);
+    on_long_press(&b, move || album_sheet(&w, &a));
     b.upcast()
 }
 
@@ -549,13 +578,8 @@ pub fn album_row(win: &Window, album: &Album) -> gtk::Widget {
     b.set_child(Some(&r));
     let (w, id) = (win.clone(), album.id.clone());
     b.connect_clicked(move |_| crate::ui::detail::open_album(&w, &id));
-    let lp = gtk::GestureLongPress::new();
     let (w, a) = (win.clone(), album.clone());
-    lp.connect_pressed(move |g, _, _| {
-        g.set_state(gtk::EventSequenceState::Claimed);
-        album_sheet(&w, &a);
-    });
-    b.add_controller(lp);
+    on_long_press(&b, move || album_sheet(&w, &a));
     b.upcast()
 }
 
