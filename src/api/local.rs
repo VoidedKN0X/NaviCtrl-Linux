@@ -340,19 +340,6 @@ pub fn set_state_aside() {
     });
 }
 
-/// Signing out of music on this phone: its favourites, ratings, play counts and playlists go.
-pub fn forget() {
-    change(|s| *s = State::default());
-}
-
-/// "Forgot PIN?": the file goes whatever state it's in.
-pub fn forget_everything() {
-    with_store(|s| {
-        s.file.clear();
-        s.state = None;
-    });
-}
-
 // ---------------------------------------------------------------- the model
 
 fn iso(ms: i64) -> String {

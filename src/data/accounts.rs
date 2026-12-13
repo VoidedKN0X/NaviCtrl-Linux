@@ -308,7 +308,6 @@ pub fn switch_to(key: &str) {
 /// Forgets the account `key` and what was kept for it apart from downloads: its songs in the
 /// playback cache, artwork, lyrics and its saved queue.
 pub fn sign_out(key: &str) {
-    let was_local = list().iter().any(|a| a.key() == key && a.is_local());
     let next = with(|s| {
         s.stored.accounts.retain(|a| a.key() != key);
         let was_active = s.active.as_ref().is_some_and(|x| x.account.key() == key);
@@ -324,9 +323,6 @@ pub fn sign_out(key: &str) {
         if active().is_none() {
             activate(&n, None);
         }
-    }
-    if was_local {
-        local::forget();
     }
     crate::music::cache::forget_account(key);
     crate::music::forget_saved_queue(key);

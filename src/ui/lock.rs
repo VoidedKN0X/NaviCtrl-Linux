@@ -383,7 +383,6 @@ pub fn forget_everything() {
     for a in accounts::list() {
         crate::music::forget_saved_queue(&a.key());
     }
-    crate::api::local::forget_everything();
     accounts::forget_all();
     lock::disable();
     crate::ui::images::clear_cache();

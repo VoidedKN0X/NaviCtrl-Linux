@@ -307,6 +307,10 @@ fn on_message(msg: &gst::Message) {
             match next {
                 Some(i) => {
                     load(i, !pause);
+                    // Crossfade: the song that follows on its own fades in.
+                    if !pause && prefs::load().crossfade_sec > 0 {
+                        with(|m| m.fade_in = true);
+                    }
                 }
                 None => {
                     with(|m| {
