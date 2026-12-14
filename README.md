@@ -89,7 +89,7 @@ Everything NaviCtrl for Android does, on a Linux phone:
 - **The Ctrl Tonal look** of NaviCtrl 0.20 for Android: every screen built from deep tones of one
   colour (soft light ones in light mode), worked out from the phone's accent colour with **Colour
   from wallpaper** (on by default) or from NaviCtrl's orange; cards as solid rounded blocks, a
-  floating pill tab bar (solid with **Reduce transparency**), switches that tick, system fonts only.
+  floating pill tab bar that blurs what scrolls under it (solid with **Reduce transparency**), switches that tick, system fonts only.
   **Light, dark and pure black** themes. **English, Dutch, French and German**, following the phone's language.
 - **Privacy**: no telemetry. NaviCtrl talks to your own Navidrome server, and to LRCLIB only for
   lyrics your server doesn't have (sending only the song's title, artist, album and length). The
@@ -106,8 +106,7 @@ phone's own equalizer becomes NaviCtrl's five-band equalizer with Android's buil
 "Forgot PIN?" asks for your fingerprint first when one is enrolled, as Phosh offers apps no way to
 ask for the phone's own screen lock. Music on this phone reads the Music folder instead of
 Android's media library. "Colour from wallpaper" uses the accent colour chosen in the phone's
-settings, as Phosh has no wallpaper colours, and the tab bar is see-through without blurring what
-scrolls under it (GTK can't blur behind a widget).
+settings, as Phosh has no wallpaper colours.
 
 ## Build
 
@@ -129,7 +128,8 @@ For checking screens on a device: `NAVICTRL_TAB=search`, `NAVICTRL_PAGE=you` (or
 `now-playing`, `panel/lyrics`, `shuffle-all`, `play-album/<id>`, …, several separated by commas),
 `NAVICTRL_THEME=light`, `NAVICTRL_SEARCH=<text>`, `NAVICTRL_MUSIC_DIR=<folder>` (music on this
 phone from another folder) and `NAVICTRL_SIGNIN='<address>|<user>|<password>'` or `local` (signs
-in when there's no account yet).
+in when there's no account yet). `NAVICTRL_TEST_FRAMES=12` (test instances) scrolls the visible tab for 4 s after
+12 s and prints the frame times (`CTRL_BLUR=0` turns the tab bar's blur off, `CTRL_BLUR_RADIUS=20` sets its radius).
 
 ## License
 
