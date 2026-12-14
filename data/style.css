@@ -37,7 +37,8 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 
 /* Shared Ctrl pieces */
 /* The main tabs' top bar (CtrlTopBar): the wordmark, then actions and the profile button. */
-headerbar.ctrl-topbar { padding: 12px 14px 0 20px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+/* With the header bar's own 6 a side: the wordmark 20 in, the last button 20 from the right. */
+headerbar.ctrl-topbar { padding: 12px 14px 0 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 /* CtrlWordmark: "NaviCtrl", titleSmall in the muted tone. */
 .ctrl-wordmark { font-weight: 600; font-size: 14px; color: var(--ctrl-muted); }
 /* TabTitle: headlineSmall, semibold. */
@@ -94,8 +95,9 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 .egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 16px; animation: egg-pop 450ms ease-out; }
 .ctrl-island { margin-bottom: 18px; padding: 4px 8px; border-radius: 999px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); }
 /* Sub screen top bars (CtrlSubTopBar): a 44 square back button with a thin edge, the title on the left (24). */
-headerbar.ctrl-backbar { padding: 12px 14px 8px 20px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
-headerbar.ctrl-backbar .square-button { margin-right: 12px; }
+/* With the header bar's own 6 a side: the back square 20 from the left, the last action 20 from the right. */
+headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+headerbar.ctrl-backbar .start > .square-button { margin-right: 12px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .back-title { font-size: 24px; font-weight: 600; letter-spacing: -0.3px; }
 headerbar { box-shadow: none; }
