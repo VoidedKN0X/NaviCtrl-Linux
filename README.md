@@ -116,6 +116,9 @@ cargo test                                         # unit tests (cargo test -- -
 python3 -I scripts/i18n.py table . <NaviCtrl Android>/app/src/main/res   # translation tables
 ```
 
+`NAVICTRL_TEST=1` runs a separate test instance (its own app ID and keyring items; point
+`XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` at a temporary folder too).
+
 For checking screens on a device: `NAVICTRL_TAB=search`, `NAVICTRL_PAGE=you` (or `settings`,
 `equalizer`, `downloads`, `shares`, `accounts`, `album/<id>`, `artist/<id>`, `playlist/<id>`,
 `now-playing`, `panel/lyrics`, `shuffle-all`, `play-album/<id>`, …, several separated by commas),
