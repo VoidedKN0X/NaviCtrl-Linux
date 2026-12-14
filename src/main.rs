@@ -35,6 +35,16 @@ pub fn app_id() -> &'static str {
     if test_mode() { "com.vknxworks.NaviCtrl.Test" } else { APP_ID }
 }
 
+/// A light tick through feedbackd, like Android's haptic feedback (tab changes, switches).
+pub fn haptic(event: &str) {
+    let event = event.to_string();
+    gio::bus_get(gio::BusType::Session, gio::Cancellable::NONE, move |bus| {
+        let Ok(bus) = bus else { return };
+        let hints = gtk::glib::VariantDict::new(None).end();
+        bus.call(Some("org.sigxcpu.Feedback"), "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", "TriggerFeedback", Some(&(app_id(), event.as_str(), hints, -1i32).to_variant()), None, gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
+    });
+}
+
 pub fn set_foreground(on: bool) {
     FOREGROUND.store(on, Ordering::SeqCst);
 }
@@ -64,8 +74,7 @@ fn main() -> gtk::glib::ExitCode {
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/NaviCtrl/icons");
         }
-        theme::init("/com/vknxworks/NaviCtrl", &theme);
-        theme::set_options(p.dynamic_color, p.reduce_transparency);
+        theme::init("/com/vknxworks/NaviCtrl", &theme, p.dynamic_color, p.reduce_transparency);
         // The playback cache's size is read at start, as on Android.
         music::cache::init(p.cache_mb);
         music::dsp::apply(&p);

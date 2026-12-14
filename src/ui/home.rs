@@ -32,7 +32,7 @@ pub fn profile_button(win: &Window) -> gtk::Widget {
 
 /// A tab's header: the NaviCtrl wordmark, the tab's own actions and your profile picture.
 pub fn top_bar(win: &Window, actions: Vec<gtk::Widget>) -> adw::HeaderBar {
-    let h = adw::HeaderBar::new();
+    let h = adw::HeaderBar::builder().css_classes(["ctrl-topbar"]).build();
     h.set_show_title(false);
     h.pack_start(&gtk::Label::builder().label("NaviCtrl").css_classes(["ctrl-wordmark"]).build());
     h.pack_end(&profile_button(win));
@@ -42,9 +42,56 @@ pub fn top_bar(win: &Window, actions: Vec<gtk::Widget>) -> adw::HeaderBar {
     h
 }
 
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, in the see-through
+/// bar tone with a thin edge and a soft shadow. The selected tab is a soft pill of a deeper accent tone
+/// with its icon and name; the others show just their icon.
+fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, img, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, img, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            img.set_pixel_size(if sel { 18 } else { 20 });
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
-    let tabs: [(&str, &str, &str); 4] = [
+    let tabs: [(&'static str, &'static str, &'static str); 4] = [
         ("songs", t("Songs"), "folder-music-symbolic"),
         ("favourites", t("Favourites"), "emote-love-symbolic"),
         ("playlists", t("Playlists"), "view-list-bullet-symbolic"),
@@ -65,11 +112,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
         headers.push(h);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bar.add_css_class("ctrl-tabbar");
-    bar.set_halign(gtk::Align::Center);
-    bar.append(&switcher);
+    let bar = tab_bar(&stack, &tabs);
     // The mini player sits just above the tab bar (it moves to the bottom of pushed screens).
     let bottom = gtk::Box::new(gtk::Orientation::Vertical, 8);
     bottom.set_valign(gtk::Align::End);

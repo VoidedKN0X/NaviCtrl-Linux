@@ -3,7 +3,7 @@
 A native GTK4/libadwaita version of [NaviCtrl](https://github.com/VoidedKN0X/NaviCtrl), the full
 music player for your self-hosted [Navidrome](https://www.navidrome.org/) server, for Linux phones
 (postmarketOS/Alpine, Phosh). Written in Rust against Navidrome's Subsonic and own APIs, with the
-Ctrl series look of the Android app, and GStreamer as the player. No Android runtime, no emulation,
+Ctrl Tonal look of the Android app, and GStreamer as the player. No Android runtime, no emulation,
 no web view.
 
 Part of the Ctrl series by VKNXWorks.
@@ -86,8 +86,11 @@ Everything NaviCtrl for Android does, on a Linux phone:
   "Forgot PIN?" resets the app. Music and downloads that are running carry on while locked.
 - **Export and import of settings** as a file in the Android app's format (no accounts, passwords
   or lock settings in it; lyrics lookup and scrobbling can be switched off by a file, never on).
-- **Light, dark and pure black** themes, the system accent colour or NaviCtrl's orange, and reduced
-  transparency. **English, Dutch, French and German**, following the phone's language.
+- **The Ctrl Tonal look** of NaviCtrl 0.20 for Android: every screen built from deep tones of one
+  colour (soft light ones in light mode), worked out from the phone's accent colour with **Colour
+  from wallpaper** (on by default) or from NaviCtrl's orange; cards as solid rounded blocks, a
+  floating pill tab bar (solid with **Reduce transparency**), switches that tick, system fonts only.
+  **Light, dark and pure black** themes. **English, Dutch, French and German**, following the phone's language.
 - **Privacy**: no telemetry. NaviCtrl talks to your own Navidrome server, and to LRCLIB only for
   lyrics your server doesn't have (sending only the song's title, artist, album and length). The
   download list, the saved queue, cached lyrics and the extras of music on this phone are encrypted
@@ -102,7 +105,9 @@ without a notification permission to grant). Android's share sheet becomes "copy
 phone's own equalizer becomes NaviCtrl's five-band equalizer with Android's built-in presets.
 "Forgot PIN?" asks for your fingerprint first when one is enrolled, as Phosh offers apps no way to
 ask for the phone's own screen lock. Music on this phone reads the Music folder instead of
-Android's media library.
+Android's media library. "Colour from wallpaper" uses the accent colour chosen in the phone's
+settings, as Phosh has no wallpaper colours, and the tab bar is see-through without blurring what
+scrolls under it (GTK can't blur behind a widget).
 
 ## Build
 

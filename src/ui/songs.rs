@@ -74,11 +74,11 @@ fn scroll_label(s: &Song, sort: SongSort) -> String {
 
 /// The hero card: how many songs, in which order, and the two ways to start them.
 fn hero(label: &str, total: usize, sort: SongSort, asc: bool, primary: (&str, Box<dyn Fn()>), secondary: Box<dyn Fn()>) -> gtk::Widget {
-    let card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
     card.add_css_class("ctrl-card");
     card.add_css_class("hero-card");
-    card.set_margin_start(18);
-    card.set_margin_end(18);
+    card.set_margin_start(20);
+    card.set_margin_end(20);
     card.set_margin_bottom(16);
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     let l = widgets::label(label);

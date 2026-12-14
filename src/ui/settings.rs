@@ -85,11 +85,11 @@ fn fill(win: &Window, body: &gtk::Box) {
         prefs::update(|p| p.theme = v.clone());
         crate::theme::apply(&v.to_lowercase());
     }));
-    g.add(&widgets::switch_row(t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), Some("preferences-color-symbolic"), s.dynamic_color, |on| {
+    g.add(&widgets::switch_row(t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), None, s.dynamic_color, |on| {
         let p = prefs::update(|p| p.dynamic_color = on);
         crate::theme::set_options(p.dynamic_color, p.reduce_transparency);
     }));
-    g.add(&widgets::switch_row(t("Reduce transparency"), Some(t("Solid panels instead of glass, nothing blurred")), Some("view-reveal-symbolic"), s.reduce_transparency, |on| {
+    g.add(&widgets::switch_row(t("Reduce transparency"), Some(t("Solid panels instead of glass, nothing blurred")), None, s.reduce_transparency, |on| {
         let p = prefs::update(|p| p.reduce_transparency = on);
         crate::theme::set_options(p.dynamic_color, p.reduce_transparency);
     }));

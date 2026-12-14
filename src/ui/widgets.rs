@@ -22,11 +22,24 @@ pub const BOTTOM_CLEARANCE: i32 = 96;
 /// A pushed screen: header with back button and title, `content` below (put it in [scroll] yourself
 /// when it should scroll). Returns the page and its header (for actions).
 pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPage, adw::HeaderBar) {
-    let header = adw::HeaderBar::new();
+    let header = back_bar(title);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(content));
     (adw::NavigationPage::builder().title(if title.is_empty() { "NaviCtrl" } else { title }).child(&tv).build(), header)
+}
+
+/// A sub screen's top bar (CtrlSubTopBar): a 44 square back button with a thin edge, then the title
+/// on the left (24, semibold); actions go on the right (pack_end).
+pub fn back_bar(title: &str) -> adw::HeaderBar {
+    let hb = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
+    hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+    let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
+    hb.pack_start(&back);
+    if !title.is_empty() {
+        hb.pack_start(&gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build());
+    }
+    hb
 }
 
 /// A vertical box in a scrolled, width-clamped column (the usual screen body).
@@ -47,9 +60,9 @@ pub fn tab_title(text: &str) -> gtk::Label {
     gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).build()
 }
 
-/// Mono, upper-case section label in the muted colour.
+/// Section label (CtrlLabel): small, medium weight, in the muted colour.
 pub fn label(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
+    gtk::Label::builder().label(text).xalign(0.0).css_classes(["ctrl-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
 }
 
 // ---------------------------------------------------------------- groups and rows
@@ -65,6 +78,7 @@ pub struct Group {
 impl Group {
     pub fn new(title: Option<&str>) -> Self {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        // CtrlLabel above the card, 16 in from its edge.
         let title_l = label(title.unwrap_or(""));
         title_l.add_css_class("group-title");
         title_l.set_visible(title.is_some());
@@ -91,11 +105,17 @@ impl Group {
     }
 }
 
+/// A row's icon in its small rounded tile (GroupRow: 36, corners 12, the raised tone).
+pub fn row_tile(name: &str) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.add_css_class("row-tile");
+    i.set_valign(gtk::Align::Center);
+    i
+}
+
 fn prefix_icon(row: &adw::ActionRow, icon: Option<&str>) {
     if let Some(i) = icon {
-        let img = gtk::Image::from_icon_name(i);
-        img.add_css_class("dim-label");
-        row.add_prefix(&img);
+        row.add_prefix(&row_tile(i));
     }
 }
 
@@ -134,11 +154,13 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
         r.set_subtitle(&glib::markup_escape_text(s));
     }
     if let Some(i) = icon {
-        let img = gtk::Image::from_icon_name(i);
-        img.add_css_class("dim-label");
-        r.add_prefix(&img);
+        r.add_prefix(&row_tile(i));
     }
-    r.connect_active_notify(move |r| on(r.is_active()));
+    r.connect_active_notify(move |r| {
+        // A light tick when flipped, like the system switches (islandToggle).
+        crate::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        on(r.is_active())
+    });
     r
 }
 
