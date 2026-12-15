@@ -54,7 +54,6 @@ pub fn lock_timeouts() -> Vec<(String, String)> {
 pub fn open(win: &Window) {
     let body = widgets::column();
     let (page, _) = widgets::page(t("Settings"), &widgets::scroll(&body));
-    page.set_tag(Some("settings"));
     fill(win, &body);
     let (w, b) = (win.clone(), body.clone());
     // Back from the PIN or equalizer pages: show the current state.
@@ -395,7 +394,6 @@ fn debounced_save(generation: &Rc<Cell<u32>>, apply: impl FnOnce(&mut prefs::Pre
 pub fn open_equalizer(win: &Window) {
     let body = widgets::column();
     let (page, _) = widgets::page(t("Equalizer"), &widgets::scroll(&body));
-    page.set_tag(Some("equalizer"));
     fill_eq(win, &body);
     win.push(&page);
 }

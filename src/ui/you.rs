@@ -162,7 +162,6 @@ pub fn open(win: &Window) {
     body.append(&gtk::Label::builder().label(t("GOOGLE-FREE · TELEMETRY-FREE · ARM64")).css_classes(["lock-brand"]).margin_top(20).build());
     body.append(&gtk::Label::builder().label(f("NaviCtrl {a0} · VKNXWorks", &[("a0", &crate::api::VERSION)]).to_uppercase()).css_classes(["mono", "dim-label", "caption"]).margin_top(6).margin_bottom(16).build());
     let (page, _) = widgets::page(t("You"), &widgets::scroll(&body));
-    page.set_tag(Some("you"));
     win.push(&page);
 }
 
@@ -217,7 +216,6 @@ pub fn accounts_page(win: &Window) {
     g2.add(&widgets::nav_row(t("Add a server or account"), None, Some("list-add-symbolic"), move || crate::ui::signin::open_add(&w)));
     body.append(&g2.root);
     let (page, _) = widgets::page(t("Servers and accounts"), &widgets::scroll(&body));
-    page.set_tag(Some("accounts"));
     win.push(&page);
 }
 
@@ -226,7 +224,6 @@ pub fn accounts_page(win: &Window) {
 pub fn open_downloads(win: &Window) {
     let stack = gtk::Stack::builder().vexpand(true).build();
     let (page, header) = widgets::page(t("Downloads"), &stack);
-    page.set_tag(Some("downloads"));
     let remove_all = gtk::Button::builder().label(t("Remove all")).css_classes(["flat", "accent-text"]).build();
     header.pack_end(&remove_all);
     let w = win.clone();
