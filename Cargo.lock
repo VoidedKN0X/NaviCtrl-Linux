@@ -1539,7 +1539,7 @@ checksum = "956787520e75e9bd233246045d19f42fb73242759cc57fba9611d940ae96d4b0"
 
 [[package]]
 name = "navictrl"
-version = "1.0.6"
+version = "1.0.7"
 dependencies = [
  "aes-gcm",
  "anyhow",
