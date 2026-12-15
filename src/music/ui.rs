@@ -768,7 +768,7 @@ pub fn open_panel(win: &Window, which: &str) {
 pub fn offer_dialog(win: &Window, o: Offer) {
     let q = &o.queue;
     let from = q.changed_by.clone().filter(|x| !x.trim().is_empty()).unwrap_or_else(|| t("another app").into());
-    let when = fmt::parse_iso(q.changed.as_deref().unwrap_or("")).and_then(|d| d.to_local().ok()).and_then(|d| d.format("%-d %b, %H:%M").ok()).map(|s| s.to_string());
+    let when = fmt::parse_iso(q.changed.as_deref().unwrap_or("")).and_then(|d| d.to_local().ok()).map(|d| crate::i18n::format_date(&d, "%-d %b, %H:%M")).map(|s| s.to_string());
     let song = [Some(o.current.title.clone()), o.current.artist.clone().filter(|a| !a.is_empty())].into_iter().flatten().collect::<Vec<_>>().join(" — ");
     let at = format!("{}  ·  {}", f("At {a0}", &[("a0", &fmt::clock(q.position))]), p("{n} song", "{n} songs", q.entry.len() as i64, &[]));
     let saved = match when {

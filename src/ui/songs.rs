@@ -68,7 +68,7 @@ fn scroll_label(s: &Song, sort: SongSort) -> String {
         SongSort::Title => fmt::sort_letter(Some(&s.title)),
         SongSort::Artist => fmt::sort_letter(s.artist.as_deref()),
         SongSort::Album => fmt::sort_letter(s.album.as_deref()),
-        SongSort::DateAdded => fmt::parse_iso(s.created.as_deref().unwrap_or("")).and_then(|d| d.to_local().ok()).and_then(|d| d.format("%b %Y").ok()).map(|x| x.to_string()).unwrap_or_else(|| "…".into()),
+        SongSort::DateAdded => fmt::parse_iso(s.created.as_deref().unwrap_or("")).and_then(|d| d.to_local().ok()).map(|d| crate::i18n::format_date(&d, "%b %Y")).map(|x| x.to_string()).unwrap_or_else(|| "…".into()),
     }
 }
 
