@@ -313,12 +313,38 @@ pub fn open_now_playing(win: &Window) {
         controls.append(b);
     }
     body.append(&controls);
+    // Each as wide as its label, centred, 8 apart (Android's Row with spacedBy(8.dp, CenterHorizontally)):
+    // equal thirds cut "Als Nächstes" and "Songtext" short.
     let panels = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    panels.set_homogeneous(true);
+    panels.set_halign(gtk::Align::Center);
     panels.set_margin_top(28);
-    let (lyr, _) = panel_button("format-text-plaintext-symbolic", t("Lyrics"));
-    let (upn, _) = panel_button("view-list-symbolic", t("Up next"));
+    let (lyr, lyr_c) = panel_button("format-text-plaintext-symbolic", t("Lyrics"));
+    let (upn, upn_c) = panel_button("view-list-symbolic", t("Up next"));
     let (slp, slp_c) = panel_button("weather-clear-night-symbolic", t("Sleep"));
+    for b in [&lyr, &upn, &slp] {
+        b.set_hexpand(false);
+    }
+    // Where the three don't fit whole beside each other (German at 360 px), they go without their
+    // icons rather than cut a label short.
+    {
+        let (p, contents) = (panels.downgrade(), [lyr_c.downgrade(), upn_c.downgrade(), slp_c.downgrade()]);
+        panels.connect_map(move |_| {
+            let (p, contents) = (p.clone(), contents.clone());
+            glib::idle_add_local_once(move || {
+                let Some(p) = p.upgrade() else { return };
+                let avail = p.parent().map(|b| b.width()).unwrap_or(0);
+                let (_, natural, _, _) = p.measure(gtk::Orientation::Horizontal, -1);
+                if avail > 0 && natural > avail {
+                    // AdwButtonContent: a box with the icon, then the label.
+                    for c in contents.iter().filter_map(|c| c.upgrade()) {
+                        if let Some(icon) = c.first_child().and_then(|b| b.first_child()).filter(|w| w.is::<gtk::Image>()) {
+                            icon.set_visible(false);
+                        }
+                    }
+                }
+            });
+        });
+    }
     let w2 = win.clone();
     lyr.connect_clicked(move |_| lyrics_sheet(&w2));
     let w2 = win.clone();

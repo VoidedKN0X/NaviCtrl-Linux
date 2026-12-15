@@ -220,7 +220,9 @@ button.profile-button { min-width: 44px; min-height: 44px; padding: 0; }
 .scroll-bubble { min-width: 64px; min-height: 64px; border-radius: 22px 22px 6px 22px; background: var(--ctrl-strong); color: var(--ctrl-on-strong); font-size: 1.6em; font-weight: 700; padding: 0 8px; }
 .display-title { font-size: 22.5pt; font-weight: 700; letter-spacing: -0.9px; }
 button.hero-link { padding: 0; min-height: 0; color: var(--ctrl-accent-text); font-weight: 600; font-size: 1.1em; }
-button.np-album-button, button.np-artist { padding: 0 4px; min-height: 0; }
+button.np-album-button { padding: 0 4px; min-height: 0; }
+/* The artist line starts where the title does. */
+button.np-artist { padding: 0; min-height: 0; }
 button.np-heart { min-width: 44px; min-height: 44px; color: var(--ctrl-muted); -gtk-icon-size: 22px; }
 button.np-heart.np-on { color: var(--ctrl-accent-text); }
 .np-spinner { color: var(--accent-fg-color); }
