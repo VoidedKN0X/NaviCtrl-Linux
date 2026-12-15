@@ -10,6 +10,11 @@ no web view.
 
 Part of the Ctrl series by VKNXWorks.
 
+
+## Screenshots
+
+<p><img src="data/screenshots/1-favourites.png" width="200" alt="Favourites from your Navidrome server"> <img src="data/screenshots/2-now-playing.png" width="200" alt="Now playing"> <img src="data/screenshots/3-search.png" width="200" alt="Search"></p>
+
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:

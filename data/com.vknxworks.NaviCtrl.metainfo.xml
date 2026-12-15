@@ -21,6 +21,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.NaviCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Favourites from your Navidrome server</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/NaviCtrl-Linux/main/data/screenshots/1-favourites.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Now playing</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/NaviCtrl-Linux/main/data/screenshots/2-now-playing.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Search</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/NaviCtrl-Linux/main/data/screenshots/3-search.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The equalizer</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/NaviCtrl-Linux/main/data/screenshots/4-equalizer.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/NaviCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/NaviCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/NaviCtrl-Linux</url>
