@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/NaviCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/navictrl "$R/"
-cp data/com.vknxworks.NaviCtrl.desktop data/icons/com.vknxworks.NaviCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.NaviCtrl.desktop data/com.vknxworks.NaviCtrl.metainfo.xml data/icons/com.vknxworks.NaviCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs NaviCtrl for the current user (no root). Run on the phone:  sh install.sh
