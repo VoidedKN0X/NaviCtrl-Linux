@@ -53,7 +53,8 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
     let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::from_icon_name(icon_name);
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        // Shrinks (ellipsized) when a long name in large text would make the bar wider than the screen.
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -157,6 +158,25 @@ pub fn page(win: &Window) -> adw::NavigationPage {
                 crate::ui::open_target(&w, target);
             }
         });
+    }
+    // NAVICTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab or screen, for long runs.
+    #[cfg(feature = "testhooks")]
+    if crate::test_mode() {
+        use crate::ui::soak::Step;
+        use std::rc::Rc;
+        let mut steps: Vec<Step> = vec![];
+        for tab in ["songs", "favourites", "playlists", "search"] {
+            let s = stack.clone();
+            steps.push((tab, Rc::new(move || s.set_visible_child_name(tab))));
+        }
+        for p in ["you", "settings", "play-songs/3", "now-playing", "equalizer", "panel/queue", "downloads", "accounts", "panel/lyrics", "shares"] {
+            let (w, s) = (win.clone(), stack.clone());
+            steps.push((p, Rc::new(move || {
+                s.set_visible_child_name("songs");
+                crate::ui::open_target(&w, p);
+            })));
+        }
+        crate::ui::soak::start(win.widget(), "NAVICTRL_TEST_SOAK", "NAVICTRL_TEST_FONT", steps);
     }
     adw::NavigationPage::builder().title("NaviCtrl").tag("home").child(&overlay).build()
 }

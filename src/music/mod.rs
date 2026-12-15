@@ -115,7 +115,7 @@ struct Music {
     preload: Option<(String, tokio::task::AbortHandle)>,
 }
 
-type Watcher = (glib::WeakRef<gtk::Widget>, Rc<dyn Fn(&State)>);
+type Watcher = (glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn(&State)>);
 
 thread_local! {
     static M: RefCell<Option<Music>> = const { RefCell::new(None) };
@@ -570,7 +570,9 @@ fn start_tick() {
     let last_notify = Rc::new(std::cell::Cell::new(now_ms()));
     let last_save = Rc::new(std::cell::Cell::new(now_ms()));
     let id = glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-        if !RUNNING.load(Ordering::SeqCst) || M.with(|m| m.borrow().is_none()) {
+        // Paused or stopped: no ticking (it woke the phone 10 times a second while paused);
+        // playing again starts it again.
+        if !RUNNING.load(Ordering::SeqCst) || M.with(|m| m.borrow().is_none()) || !with(|m| m.playing).unwrap_or(false) {
             with(|m| m.tick = None);
             return glib::ControlFlow::Break;
         }
@@ -685,7 +687,10 @@ pub fn state() -> State {
 /// Calls `f` after every change (and every second while playing) while `owner` is alive.
 pub fn watch(owner: &impl IsA<gtk::Widget>, f: impl Fn(&State) + 'static) {
     let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
-    WATCHERS.with(|w| w.borrow_mut().push((weak, Rc::new(f))));
+    // The owner keeps `f` (it goes with the owner's screen, release.rs); the list only a weak reference.
+    let f: Rc<dyn Fn(&State)> = Rc::new(f);
+    let f = crate::ui::release::tie(owner, f);
+    WATCHERS.with(|w| w.borrow_mut().push((weak, f)));
 }
 
 /// Tells the screens again (a countdown on screen moved on).
@@ -697,8 +702,8 @@ fn notify() {
     let s = state();
     let list: Vec<_> = WATCHERS.with(|w| {
         let mut w = w.borrow_mut();
-        w.retain(|(r, _)| r.upgrade().is_some());
-        w.iter().map(|(_, f)| f.clone()).collect()
+        w.retain(|(r, f)| r.upgrade().is_some() && f.strong_count() > 0);
+        w.iter().filter_map(|(_, f)| f.upgrade()).collect()
     });
     for f in list {
         f(&s);

@@ -115,6 +115,8 @@ fn main() -> gtk::glib::ExitCode {
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/NaviCtrl/icons");
         }
+        #[cfg(feature = "testhooks")]
+        ui::soak::font("NAVICTRL_TEST_FONT");
         theme::init("/com/vknxworks/NaviCtrl", &theme, p.dynamic_color, p.reduce_transparency);
         // The playback cache's size is read at start, as on Android.
         music::cache::init(p.cache_mb);

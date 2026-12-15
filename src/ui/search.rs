@@ -44,6 +44,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
         generation.set(n);
         if q.is_empty() {
             busy.set_visible(false);
+            // A pulsed bar keeps animating (and the frame clock running) even hidden.
+            busy.set_fraction(0.0);
             set(widgets::empty("system-search-symbolic", t("Search your library"), Some(t("Find any song, album or artist on your server."))).upcast());
             return;
         }
@@ -64,6 +66,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 return;
             }
             busy.set_visible(false);
+            // A pulsed bar keeps animating (and the frame clock running) even hidden.
+            busy.set_fraction(0.0);
             if let Some(id) = pulse.take() {
                 id.remove();
             }

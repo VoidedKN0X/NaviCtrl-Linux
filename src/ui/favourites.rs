@@ -111,6 +111,11 @@ pub fn tab(win: &Window) -> gtk::Widget {
     outer.append(&chips);
     outer.append(&stack);
     me.replace(Some(load.clone()));
+    // The load closure holds itself (through `me`): let go when the screen goes.
+    {
+        let me = me.clone();
+        crate::ui::release::on_close(&stack, move || drop(me.take()));
+    }
     load(false);
     // Hearts changed anywhere (including here) refresh the list, a moment later.
     {

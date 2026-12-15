@@ -93,11 +93,12 @@ fn hero(label: &str, total: usize, sort: SongSort, asc: bool, primary: (&str, Bo
     card.append(&big);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let main = gtk::Button::builder().css_classes(["hero-main"]).hexpand(true).build();
-    main.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playlist-shuffle-symbolic").label(primary.0).build()));
+    // Both can shrink (ellipsized) when long names in large text don't fit the card.
+    main.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playlist-shuffle-symbolic").label(primary.0).can_shrink(true).build()));
     let f1 = primary.1;
     main.connect_clicked(move |_| f1());
     let play = gtk::Button::builder().css_classes(["hero-outline"]).build();
-    play.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(t("Play")).build()));
+    play.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(t("Play")).can_shrink(true).build()));
     play.connect_clicked(move |_| secondary());
     row.append(&main);
     row.append(&play);
@@ -248,6 +249,11 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
         })
     };
     build.replace(Some(b.clone()));
+    // The build closure holds itself (through `build`): let go when the screen goes.
+    {
+        let build = build.clone();
+        crate::ui::release::on_close(&stack, move || drop(build.take()));
+    }
     b();
     // Another account, or the order or "Downloaded only" changed: the list starts again.
     {

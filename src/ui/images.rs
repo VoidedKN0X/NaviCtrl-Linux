@@ -17,7 +17,17 @@ thread_local! {
     static ORDER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
+/// At most this many pictures, and at most [MEMORY_BYTES] of them decoded, kept in memory.
 const MEMORY_MAX: usize = 400;
+const MEMORY_BYTES: usize = 64 << 20;
+
+thread_local! {
+    static MEMORY_USED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn size_of(t: &gdk::Texture) -> usize {
+    t.width().max(0) as usize * t.height().max(0) as usize * 4
+}
 
 fn cache_dir() -> std::path::PathBuf {
     glib::user_cache_dir().join("navictrl").join("images")
@@ -29,13 +39,20 @@ fn cache_file(url: &str) -> std::path::PathBuf {
 }
 
 fn remember(url: &str, tex: &gdk::Texture) {
-    MEMORY.with(|m| m.borrow_mut().insert(url.to_string(), tex.clone()));
+    if let Some(old) = MEMORY.with(|m| m.borrow_mut().insert(url.to_string(), tex.clone())) {
+        MEMORY_USED.with(|u| u.set(u.get().saturating_sub(size_of(&old))));
+        ORDER.with(|o| o.borrow_mut().retain(|u| u != url));
+    }
+    MEMORY_USED.with(|u| u.set(u.get() + size_of(tex)));
     ORDER.with(|o| {
         let mut o = o.borrow_mut();
         o.push(url.to_string());
-        if o.len() > MEMORY_MAX {
+        // The oldest go first, by count and by decoded size (a long list of big covers).
+        while o.len() > 1 && (o.len() > MEMORY_MAX || MEMORY_USED.with(|u| u.get()) > MEMORY_BYTES) {
             let old = o.remove(0);
-            MEMORY.with(|m| m.borrow_mut().remove(&old));
+            if let Some(t) = MEMORY.with(|m| m.borrow_mut().remove(&old)) {
+                MEMORY_USED.with(|u| u.set(u.get().saturating_sub(size_of(&t))));
+            }
         }
     });
 }
@@ -176,4 +193,6 @@ pub fn art_slot(size: i32, icon: &str, css: &str) -> (gtk::Overlay, std::rc::Rc<
 pub fn clear_cache() {
     let _ = std::fs::remove_dir_all(cache_dir());
     let _ = MEMORY.try_with(|m| m.borrow_mut().clear());
+    let _ = ORDER.try_with(|o| o.borrow_mut().clear());
+    let _ = MEMORY_USED.try_with(|u| u.set(0));
 }

@@ -129,6 +129,11 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
         })
     };
     load.replace(Some(l.clone()));
+    // The load closure holds itself (through `load`): let go when the screen goes.
+    {
+        let load = load.clone();
+        crate::ui::release::on_close(&stack, move || drop(load.take()));
+    }
     l(false);
     {
         let l2 = l.clone();

@@ -37,20 +37,20 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 .ctrl-blur-source { background-color: var(--window-bg-color); }
 .ctrl-tab { min-width: 48px; min-height: 48px; padding: 0; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
 .ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 18px; }
-.ctrl-tab-label { font-weight: 600; font-size: 14px; }
+.ctrl-tab-label { font-weight: 600; font-size: 10.5pt; }
 
 /* Shared Ctrl pieces */
 /* The main tabs' top bar (CtrlTopBar): the wordmark, then actions and the profile button. */
 /* With the header bar's own 6 a side: the wordmark 20 in, the last button 20 from the right. */
 headerbar.ctrl-topbar { padding: 12px 14px 0 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 /* CtrlWordmark: "NaviCtrl", titleSmall in the muted tone. */
-.ctrl-wordmark { font-weight: 600; font-size: 14px; color: var(--ctrl-muted); }
+.ctrl-wordmark { font-weight: 600; font-size: 10.5pt; color: var(--ctrl-muted); }
 /* TabTitle: headlineSmall, semibold. */
-.tab-title { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; margin: 2px 20px 12px 20px; }
+.tab-title { font-size: 18pt; font-weight: 600; letter-spacing: -0.5px; margin: 2px 20px 12px 20px; }
 /* Section labels (CtrlType.Label): the system font, 11, medium, muted. */
-.ctrl-label { font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--ctrl-muted); }
+.ctrl-label { font-size: 8.25pt; font-weight: 500; letter-spacing: 0; color: var(--ctrl-muted); }
 .group-title { margin: 16px 36px 8px 36px; }
-.group-footer { margin: 8px 24px 0 36px; font-size: 12px; color: var(--ctrl-muted); }
+.group-footer { margin: 8px 24px 0 36px; font-size: 9pt; color: var(--ctrl-muted); }
 .group-body { margin: 0 20px; }
 /* CtrlType.Mono: the system font now (no bundled fonts), tabular figures. */
 .mono, .numeric { font-feature-settings: "tnum"; }
@@ -78,7 +78,7 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 /* CtrlCard: a solid rounded block in the surface tone, no edge (Ctrl Tonal). */
 .ctrl-card { padding: 16px; border-radius: 28px; background: var(--card-bg-color); }
 /* CtrlType.BigNumber: 64, bold, tight. */
-.big-number { font-size: 64px; font-weight: 700; letter-spacing: -3.2px; }
+.big-number { font-size: 48pt; font-weight: 700; letter-spacing: -3.2px; }
 /* CtrlChip: 36 tall, corners 10; the strong tone when selected, the surface with an edge otherwise. */
 .filter-chips button { border-radius: 10px; padding: 0 14px; min-height: 36px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); font-weight: 600; }
 .filter-chips button:checked { background: var(--ctrl-strong); color: var(--ctrl-on-strong); border-color: var(--ctrl-strong); }
@@ -92,25 +92,25 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 .selection-bar { padding: 6px 10px; margin: 0 20px 20px 20px; border-radius: 999px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); }
 .pin-dot { min-width: 14px; min-height: 14px; border-radius: 999px; background: var(--ctrl-pin-empty); }
 .pin-dot.filled { background: var(--accent-bg-color); }
-.pin-key { min-width: 72px; min-height: 60px; border-radius: 999px; font-size: 26px; font-weight: 500; }
-.lock-brand { font-size: 11px; font-weight: 500; color: var(--ctrl-muted); }
+.pin-key { min-width: 72px; min-height: 60px; border-radius: 999px; font-size: 19.5pt; font-weight: 500; }
+.lock-brand { font-size: 8.25pt; font-weight: 500; color: var(--ctrl-muted); }
 /* The easter egg's pill: the primary container tone, 16 semibold. */
 @keyframes egg-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
-.egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 16px; animation: egg-pop 450ms ease-out; }
+.egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 12pt; animation: egg-pop 450ms ease-out; }
 .ctrl-island { margin-bottom: 18px; padding: 4px 8px; border-radius: 999px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); }
 /* Sub screen top bars (CtrlSubTopBar): a 44 square back button with a thin edge, the title on the left (24). */
 /* With the header bar's own 6 a side: the back square 20 from the left, the last action 20 from the right. */
 headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .start > .square-button { margin-right: 12px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
-.back-title { font-size: 24px; font-weight: 600; letter-spacing: -0.3px; }
+.back-title { font-size: 18pt; font-weight: 600; letter-spacing: -0.3px; }
 headerbar { box-shadow: none; }
 
 /* NaviCtrl: artwork and cards (Cards.kt) */
 .art { border-radius: 10px; background: var(--card-bg-color); }
 .art.hero-art { border-radius: 28px; }
 .art-placeholder { background: var(--ctrl-raised); }
-.art-placeholder-text { font-size: 12px; color: var(--ctrl-muted); margin: 10px; }
+.art-placeholder-text { font-size: 9pt; color: var(--ctrl-muted); margin: 10px; }
 .poster-count { margin: 8px; padding: 3px 7px; border-radius: 999px; background: var(--accent-bg-color); color: var(--accent-fg-color); font-weight: 800; font-size: 0.8em; }
 .poster-played { margin: 8px; padding: 4px; border-radius: 999px; background: var(--accent-bg-color); color: var(--accent-fg-color); -gtk-icon-size: 14px; }
 progressbar.art-progress trough { min-height: 4px; border-radius: 0; background: alpha(black, 0.55); }
@@ -118,11 +118,11 @@ progressbar.art-progress progress { min-height: 4px; border-radius: 0; backgroun
 button.card-button { padding: 0; margin: 0; background: none; border-radius: 14px; min-height: 0; min-width: 0; }
 button.card-button:hover .art, button.card-button:focus-visible .art { border-color: var(--ctrl-accent-text); }
 .card-title { font-weight: 500; margin: 10px 2px 0 2px; }
-.card-subtitle { font-size: 12px; color: var(--ctrl-muted); margin: 2px 2px 0 2px; }
+.card-subtitle { font-size: 9pt; color: var(--ctrl-muted); margin: 2px 2px 0 2px; }
 .section-title { font-size: 1.1em; font-weight: 700; }
 button.section-button { padding: 0; margin: 0; background: none; min-height: 0; border-radius: 0; }
 .hero-label { color: var(--accent-fg-color); }
-.big-number-unit { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+.big-number-unit { font-size: 18pt; font-weight: 700; margin-bottom: 10px; }
 button.hero-play { min-width: 56px; min-height: 56px; border-radius: 16px; background: var(--accent-fg-color); color: var(--accent-bg-color); -gtk-icon-size: 24px; }
 .hero-sub { color: color-mix(in srgb, var(--accent-fg-color) 75%, transparent); }
 progressbar.ctrl-progress.hero-progress trough { background: color-mix(in srgb, var(--accent-fg-color) 18%, transparent); }
@@ -218,7 +218,7 @@ button.profile-button { min-width: 44px; min-height: 44px; padding: 0; }
 .profile-initials { font-weight: 700; font-size: 0.95em; }
 .you-avatar { border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); }
 .scroll-bubble { min-width: 64px; min-height: 64px; border-radius: 22px 22px 6px 22px; background: var(--ctrl-strong); color: var(--ctrl-on-strong); font-size: 1.6em; font-weight: 700; padding: 0 8px; }
-.display-title { font-size: 30px; font-weight: 700; letter-spacing: -0.9px; }
+.display-title { font-size: 22.5pt; font-weight: 700; letter-spacing: -0.9px; }
 button.hero-link { padding: 0; min-height: 0; color: var(--ctrl-accent-text); font-weight: 600; font-size: 1.1em; }
 button.np-album-button, button.np-artist { padding: 0 4px; min-height: 0; }
 button.np-heart { min-width: 44px; min-height: 44px; color: var(--ctrl-muted); -gtk-icon-size: 22px; }
