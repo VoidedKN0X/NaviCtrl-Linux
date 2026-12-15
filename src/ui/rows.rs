@@ -181,7 +181,7 @@ pub fn song_sheet(win: &Window, song: &Song, extra: Vec<Action>) {
         Action::new("view-list-symbolic", t("Add to queue"), { let s = s.clone(); move || crate::music::enqueue(vec![s.clone()]) }),
         Action::new("starred-symbolic", t("Start a mix from this song"), { let s = s.clone(); move || crate::music::start_mix(s.clone()) }),
         Action::new("list-add-symbolic", t("Add to playlist"), { let (s, w) = (s.clone(), w.clone()); move || add_to_playlist(&w, vec![s.clone()]) }),
-        Action::new(if starred { "emote-love-symbolic" } else { "non-starred-symbolic" }, if starred { t("Remove from favourites") } else { t("Add to favourites") }, { let id = s.id.clone(); move || stars::set(StarKind::Song, &id, !starred) }),
+        Action::new(if starred { "emote-love-symbolic" } else { "heart-outline-symbolic" }, if starred { t("Remove from favourites") } else { t("Add to favourites") }, { let id = s.id.clone(); move || stars::set(StarKind::Song, &id, !starred) }),
     ];
     if offline {
         a.push(Action::new("user-trash-symbolic", t("Remove download"), { let id = s.id.clone(); move || downloads::remove(&[id.clone()]) }));
@@ -232,7 +232,7 @@ pub fn album_sheet(win: &Window, album: &Album) {
         act("media-playlist-consecutive-symbolic", t("Play next"), Rc::new(crate::music::play_next)),
         act("view-list-symbolic", t("Add to queue"), Rc::new(crate::music::enqueue)),
         act("list-add-symbolic", t("Add to playlist"), { let w = w.clone(); Rc::new(move |s| add_to_playlist(&w, s)) }),
-        Action::new(if starred { "emote-love-symbolic" } else { "non-starred-symbolic" }, if starred { t("Remove from favourites") } else { t("Add to favourites") }, { let id = al.id.clone(); move || stars::set(StarKind::Album, &id, !starred) }),
+        Action::new(if starred { "emote-love-symbolic" } else { "heart-outline-symbolic" }, if starred { t("Remove from favourites") } else { t("Add to favourites") }, { let id = al.id.clone(); move || stars::set(StarKind::Album, &id, !starred) }),
         act("folder-download-symbolic", t("Download album"), Rc::new(|s| downloads::enqueue(&s))),
     ];
     if can_share() {

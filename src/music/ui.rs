@@ -361,7 +361,7 @@ pub fn open_now_playing(win: &Window) {
             repeat.set_icon_name(if s.repeat == Repeat::One { "media-playlist-repeat-song-symbolic" } else { "media-playlist-repeat-symbolic" });
             if s.repeat != Repeat::Off { repeat.add_css_class("np-on") } else { repeat.remove_css_class("np-on") }
             let starred = stars::is_starred(&song.id, song.starred.is_some());
-            heart.set_icon_name(if starred { "emote-love-symbolic" } else { "non-starred-symbolic" });
+            heart.set_icon_name(if starred { "emote-love-symbolic" } else { "heart-outline-symbolic" });
             heart.set_tooltip_text(Some(if starred { t("Remove from favourites") } else { t("Add to favourites") }));
             if starred { heart.add_css_class("np-on") } else { heart.remove_css_class("np-on") }
             match sleep_label(s) {

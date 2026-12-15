@@ -25,6 +25,9 @@ const LICENCE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 fn initials_square(name: &str) -> gtk::Widget {
     let b = gtk::Box::builder().css_classes(["you-avatar"]).valign(gtk::Align::Center).build();
     b.set_size_request(68, 68);
+    // A 68 px square: the centred label must not make it take the row's spare width.
+    b.set_hexpand(false);
+    b.set_halign(gtk::Align::Start);
     b.append(&gtk::Label::builder().label(fmt::initials(name)).css_classes(["title-2"]).hexpand(true).build());
     b.upcast()
 }
@@ -42,6 +45,7 @@ pub fn open(win: &Window) {
     head.append(&initials_square(&acc.username));
     let tx = gtk::Box::new(gtk::Orientation::Vertical, 4);
     tx.set_valign(gtk::Align::Center);
+    tx.set_hexpand(true);
     tx.append(&gtk::Label::builder().label(&acc.username).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-3"]).build());
     tx.append(&gtk::Label::builder().label(acc.display_url()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     let sub = [Some(acc.server_name()), acc.server_version.as_deref().map(|v| f("Navidrome {a0}", &[("a0", &v.split(' ').next().unwrap_or(v))]))].into_iter().flatten().collect::<Vec<_>>().join("  ·  ");

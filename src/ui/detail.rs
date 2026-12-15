@@ -91,7 +91,7 @@ fn star_button(kind: StarKind, id: &str, from_server: bool) -> gtk::Button {
         let (b, id) = (b.clone(), id.clone());
         move || {
             let on = stars::is_starred(&id, from_server);
-            b.set_icon_name(if on { "emote-love-symbolic" } else { "non-starred-symbolic" });
+            b.set_icon_name(if on { "emote-love-symbolic" } else { "heart-outline-symbolic" });
             b.set_tooltip_text(Some(if on { t("Remove from favourites") } else { t("Add to favourites") }));
             if on { b.add_css_class("active") } else { b.remove_css_class("active") }
         }
