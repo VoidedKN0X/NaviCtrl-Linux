@@ -449,7 +449,7 @@ impl SongRow {
         root.append(&texts);
         let dur = gtk::Label::builder().css_classes(["mono", "dim-label", "caption"]).visible(false).build();
         root.append(&dur);
-        let menu = gtk::Button::builder().icon_name("view-more-symbolic").css_classes(["flat"]).valign(gtk::Align::Center).build();
+        let menu = gtk::Button::builder().icon_name("view-more-symbolic").tooltip_text(crate::i18n::t("More")).css_classes(["flat"]).valign(gtk::Align::Center).build();
         root.append(&menu);
         let bound: Rc<RefCell<Option<(Song, usize)>>> = Rc::new(RefCell::new(None));
         let fill: Rc<dyn Fn()> = {

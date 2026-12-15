@@ -136,8 +136,9 @@ button.avatar-button avatar { border-radius: 12px; }
 .mini-slot > * { margin: 0 12px 8px 12px; }
 
 /* music */
-/* The mini player floats over the content like the tab bar: the bar tone, a thin edge. */
-.mini-player { border-radius: 28px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+/* The mini player floats over the content (MiniPlayer.kt): 22 corners, BarFill (92%, unblurred),
+   the control outline, no shadow. */
+.mini-player { border-radius: 22px; background: var(--ctrl-mini); border: 1px solid var(--ctrl-border); box-shadow: none; }
 .mini-slot-home > .mini-player { margin: 0 20px; }
 .art.mini-art, .art.music-art { border-radius: 12px; }
 .art.np-art { border-radius: 28px; }

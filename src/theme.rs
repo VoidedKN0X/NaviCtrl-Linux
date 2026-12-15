@@ -146,6 +146,8 @@ fn css(dark: bool, black: bool) -> String {
     // The fill accent: NaviCtrl's orange, or the wallpaper's (Material You's dark primary, tone 80).
     let accent = if from_system { Tonal::from_seed(seed, true).primary } else { SEED };
     let bg = if black && dark { Rgb(0.0, 0.0, 0.0) } else { t.background };
+    // The page colour under the blur of the floating bars (Haze's backgroundColor).
+    crate::ui::blurbar::set_backdrop(bg.0, bg.1, bg.2);
     // The fixed parts of the Ctrl palette (CtrlColors.BaseDark / BaseLight); the control edges are the
     // highest tone (withTonal: controlOutline).
     let (inactive, error, on_error, warning, ok, on_error_container) = if dark {
@@ -158,6 +160,8 @@ fn css(dark: bool, black: bool) -> String {
     // The floating tab bar: the highest tone, see-through (42%), or solid with "Reduce transparency".
     let bar = if reduce { t.highest.hex() } else { t.highest.rgba(0.42) };
     let edge = if dark { "rgba(255, 255, 255, 0.07)" } else { "rgba(255, 255, 255, 0.6)" };
+    // The mini player (CtrlColors.BarFill): a fixed 92% fill, unblurred, as on Android.
+    let mini = if dark { "rgba(17, 18, 21, 0.92)" } else { "rgba(255, 255, 255, 0.92)" };
     let css = format!(
         ":root {{
   --accent-bg-color: {accent};
@@ -199,6 +203,7 @@ fn css(dark: bool, black: bool) -> String {
   --ctrl-tab-ink: {on_container};
   --ctrl-bar: {bar};
   --ctrl-bar-edge: {edge};
+  --ctrl-mini: {mini};
   --ctrl-switch-off: {highest};
   --ctrl-knob-off: {knob_off};
   --ctrl-track: {raised};

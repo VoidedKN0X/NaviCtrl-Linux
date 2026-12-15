@@ -14,7 +14,11 @@ use super::{Repeat, State};
 
 const PATH: &str = "/org/mpris/MediaPlayer2";
 fn name() -> &'static str {
-    if crate::test_mode() { "org.mpris.MediaPlayer2.navictrl.test" } else { "org.mpris.MediaPlayer2.navictrl" }
+    #[cfg(feature = "testhooks")]
+    if crate::test_mode() {
+        return "org.mpris.MediaPlayer2.navictrl.test";
+    }
+    "org.mpris.MediaPlayer2.navictrl"
 }
 
 const XML: &str = r#"<node>

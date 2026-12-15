@@ -146,11 +146,15 @@ pub struct Prefs {
     pub eq_bands: Vec<i32>,
     /// Bass boost strength, 0 (off) to 1000.
     pub bass_boost: i32,
+    /// "Run in the background": music and downloads go on with the window closed, and unfinished
+    /// downloads continue at login (Android's media service and WorkManager).
+    pub background: bool,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
         Self {
+            background: true,
             wifi_bitrate: 0,
             mobile_bitrate: 320,
             format: "MP3".into(),

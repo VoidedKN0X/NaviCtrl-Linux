@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! NaviCtrl for Linux phones: a full music player for your Navidrome server, on GTK4/libadwaita.
 
+/// A test or debug hook from the environment (`NAVICTRL_PAGE`, …): only in builds with the
+/// `testhooks` feature; release builds neither read nor contain them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: Result<String, std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
 mod api;
 mod data;
 mod i18n;
@@ -27,12 +40,27 @@ pub const APP_ID: &str = "com.vknxworks.NaviCtrl";
 /// touches the NaviCtrl you use or its accounts.
 pub fn test_mode() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("NAVICTRL_TEST").is_some())
+    *T.get_or_init(|| hook!("NAVICTRL_TEST").is_ok())
 }
 
 /// The application ID (also the keyring items' "application" attribute).
 pub fn app_id() -> &'static str {
-    if test_mode() { "com.vknxworks.NaviCtrl.Test" } else { APP_ID }
+    #[cfg(feature = "testhooks")]
+    if test_mode() {
+        return "com.vknxworks.NaviCtrl.Test";
+    }
+    APP_ID
+}
+
+/// The command that starts NaviCtrl at login: the installed ~/.local/bin/navictrl when it's there
+/// (never "/path (deleted)", which /proc/self/exe gives while an update replaces the binary).
+pub fn exe_path() -> String {
+    let installed = gtk::glib::home_dir().join(".local/bin/navictrl");
+    if installed.is_file() && !test_mode() {
+        return installed.display().to_string();
+    }
+    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "navictrl".into());
+    exe.strip_suffix(" (deleted)").unwrap_or(&exe).to_string()
 }
 
 /// A light tick through feedbackd, like Android's haptic feedback (tab changes, switches).
@@ -53,14 +81,27 @@ pub fn is_foreground() -> bool {
     FOREGROUND.load(Ordering::SeqCst)
 }
 
-/// Music or downloads keep NaviCtrl running with the window closed (Android's media service and WorkManager).
+/// Music or downloads keep NaviCtrl running with the window closed (Android's media service and
+/// WorkManager), unless "Run in the background" is off.
 pub fn background_busy() -> bool {
-    music::is_running() || data::downloads::busy()
+    data::prefs::load().background && (music::is_running() || data::downloads::busy())
+}
+
+/// How long a keyring (Secret Service) call may take before giving up, instead of hanging the
+/// window when the keyring is locked and its prompt never shows.
+pub const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// The keyring, opened and unlocked, or None after [KEYRING_WAIT].
+pub async fn keyring_open() -> Option<oo7::Keyring> {
+    let kr = tokio::time::timeout(KEYRING_WAIT, oo7::Keyring::new()).await.ok()?.ok()?;
+    let _ = tokio::time::timeout(KEYRING_WAIT, kr.unlock()).await;
+    Some(kr)
 }
 
 fn main() -> gtk::glib::ExitCode {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("NAVICTRL_LOG").unwrap_or_else(|_| "warn,navictrl=info".into()))
+        // Quiet by default: warnings and errors only (RUST_LOG=navictrl=debug for more).
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
     let _ = rt::rt();
     let _ = gst::init();
@@ -69,7 +110,7 @@ fn main() -> gtk::glib::ExitCode {
     app.connect_startup(|app| {
         let p = data::prefs::load();
         // For checking screens on a device: NAVICTRL_THEME=light|dark|black overrides the setting.
-        let theme = std::env::var("NAVICTRL_THEME").unwrap_or(p.theme.to_lowercase());
+        let theme = hook!("NAVICTRL_THEME").unwrap_or(p.theme.to_lowercase());
         // Icons ship inside the binary, so the phone's icon theme needn't have them.
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/NaviCtrl/icons");

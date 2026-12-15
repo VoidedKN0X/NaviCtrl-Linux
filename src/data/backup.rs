@@ -132,6 +132,7 @@ pub fn apply(cur: &Prefs, s: &Settings) -> Prefs {
     let s = s.clone();
     let br = |v: Option<u32>, c: u32| v.filter(|x| BITRATES.contains(x)).unwrap_or(c);
     Prefs {
+        background: cur.background,
         wifi_bitrate: br(s.wifi_bitrate, cur.wifi_bitrate),
         mobile_bitrate: br(s.mobile_bitrate, cur.mobile_bitrate),
         format: one_of(s.format, &FORMATS, &cur.format),

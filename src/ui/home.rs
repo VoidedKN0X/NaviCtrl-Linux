@@ -130,10 +130,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     overlay.add_overlay(&bottom);
     // NAVICTRL_TEST_FRAMES=12 (test instances): after 12 s, scrolls the visible tab for 4 s and prints
     // the frame times (with or without blur: CTRL_BLUR=0).
+    #[cfg(feature = "testhooks")]
     if crate::test_mode() {
-        if let Some(secs) = std::env::var("NAVICTRL_TEST_FRAMES").ok().and_then(|v| v.parse().ok()) {
-            crate::ui::frametest::schedule(&stack, secs);
-        }
+        crate::ui::frametest::schedule(&stack, "NAVICTRL_TEST_FRAMES");
     }
     // Tablets and foldables: the tabs move to the header, the floating bar goes.
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
@@ -148,10 +147,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     win.set_tabs(Some(stack.clone()));
     win.set_home_mini_slot(&mini_slot);
     // For checking screens on a device: NAVICTRL_TAB=search, NAVICTRL_PAGE=you|settings|album/<id>|…
-    if let Ok(t) = std::env::var("NAVICTRL_TAB") {
+    if let Ok(t) = crate::hook!("NAVICTRL_TAB") {
         stack.set_visible_child_name(&t);
     }
-    if let Ok(p) = std::env::var("NAVICTRL_PAGE") {
+    if let Ok(p) = crate::hook!("NAVICTRL_PAGE") {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
             for target in p.split(',') {

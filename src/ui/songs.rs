@@ -270,7 +270,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
             }
         });
     }
-    let only = gtk::ToggleButton::builder().icon_name("folder-download-symbolic").css_classes(["square-button"]).valign(gtk::Align::Center).active(prefs::load().downloaded_only).build();
+    let only = gtk::ToggleButton::builder().icon_name("folder-download-symbolic").tooltip_text(crate::i18n::t("Downloaded only")).css_classes(["square-button"]).valign(gtk::Align::Center).active(prefs::load().downloaded_only).build();
     let set_tip = |b: &gtk::ToggleButton| b.set_tooltip_text(Some(if b.is_active() { t("Show all songs") } else { t("Show downloaded songs only") }));
     set_tip(&only);
     {

@@ -94,7 +94,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         });
     });
     // For checking the screen on a device: NAVICTRL_SEARCH="words" searches straight away.
-    if let Ok(q) = std::env::var("NAVICTRL_SEARCH") {
+    if let Ok(q) = crate::hook!("NAVICTRL_SEARCH") {
         entry.set_text(&q);
     }
     outer.upcast()

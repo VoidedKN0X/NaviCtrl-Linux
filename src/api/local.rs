@@ -41,7 +41,7 @@ pub fn cover_url(id: &str, size: u32) -> String {
 
 /// The Music folder (NAVICTRL_MUSIC_DIR overrides it, for testing with sample files).
 pub fn music_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("NAVICTRL_MUSIC_DIR") {
+    if let Ok(d) = crate::hook!("NAVICTRL_MUSIC_DIR") {
         return PathBuf::from(d);
     }
     gtk::glib::user_special_dir(gtk::glib::UserDirectory::Music).unwrap_or_else(|| gtk::glib::home_dir().join("Music"))

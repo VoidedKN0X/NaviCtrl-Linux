@@ -156,6 +156,19 @@ fn fill(win: &Window, body: &gtk::Box) {
     body.append(&g.root);
     body.append(&gtk::Label::builder().label(t("A change to the cache size applies the next time the app starts.")).xalign(0.0).wrap(true).css_classes(["group-footer"]).build());
 
+    let g = Group::new(None);
+    let bg_sub = |on: bool| if on { t("Music and downloads go on with the window closed, and unfinished downloads continue after you sign in to the phone") } else { t("Off: NaviCtrl quits when you close it, stopping music and pausing downloads until you open it") };
+    let bg = widgets::switch_row(t("Run in the background"), Some(bg_sub(s.background)), Some("system-run-symbolic"), s.background, |on| {
+        prefs::update(|p| p.background = on);
+        crate::data::downloads::set_autostart(on && crate::data::downloads::busy());
+    });
+    {
+        let r = bg.clone();
+        bg.connect_active_notify(move |row| r.set_subtitle(&gtk::glib::markup_escape_text(bg_sub(row.is_active()))));
+    }
+    g.add(&bg);
+    body.append(&g.root);
+
     let g = Group::new(Some(t("Downloads"))).with_footer(t("Downloads that lose their connection carry on where they stopped once the phone is back online."));
     let (w, b) = (win.clone(), body.clone());
     g.add(&widgets::choice_row(win, t("Download quality"), None, quality(), s.download_bitrate, move |v| {

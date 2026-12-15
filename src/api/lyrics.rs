@@ -420,7 +420,7 @@ async fn fetch(u: &str) -> Result<Option<String>> {
 
 /// Lyrics for `song` from LRCLIB, or Lookup::None. Network trouble fails.
 pub async fn lrclib_find(song: &Song) -> Result<Lookup> {
-    let base = std::env::var("NAVICTRL_LRCLIB").unwrap_or_else(|_| LRCLIB.to_string());
+    let base = crate::hook!("NAVICTRL_LRCLIB").unwrap_or_else(|_| LRCLIB.to_string());
     if let Some(u) = get_url(&base, song) {
         if let Some(body) = fetch(&u).await? {
             let rec: Option<LrclibRecord> = serde_json::from_str(&body).ok();
