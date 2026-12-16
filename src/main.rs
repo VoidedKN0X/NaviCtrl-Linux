@@ -15,6 +15,7 @@ macro_rules! hook {
 }
 
 mod api;
+mod nethost;
 mod data;
 mod i18n;
 mod music;
@@ -98,12 +99,36 @@ pub async fn keyring_open() -> Option<oo7::Keyring> {
     Some(kr)
 }
 
+/// The app's own folders are private to you (0700), whatever the files in them were made with:
+/// other accounts on the phone, and anything that copies folders by their mode, stay out.
+fn private_folders() {
+    use gtk::glib;
+    use std::os::unix::fs::PermissionsExt;
+    for d in [glib::user_config_dir(), glib::user_data_dir(), glib::user_cache_dir()] {
+        let d = d.join("navictrl");
+        if d.is_dir() {
+            let _ = std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700));
+        }
+    }
+}
+
 fn main() -> gtk::glib::ExitCode {
+    private_folders();
     tracing_subscriber::fmt()
         // Quiet by default: warnings and errors only (RUST_LOG=navictrl=debug for more).
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
+    data::guard::harden_process();
     let _ = rt::rt();
+    // The app lock's state in the keyring and in the app's files are brought in line, off the start
+    // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
+    std::thread::spawn(|| {
+        if data::lock::reconcile() {
+            gtk::glib::MainContext::default().invoke(|| {
+                ui::lock::on_foreground();
+            });
+        }
+    });
     let _ = gst::init();
     gio::resources_register_include!("navictrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();

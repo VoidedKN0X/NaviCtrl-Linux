@@ -163,7 +163,8 @@ impl Default for Prefs {
             download_format: "MP3".into(),
             download_limit_mb: 0,
             downloaded_only: false,
-            lyrics_online: true,
+            // Off until you turn it on: a lookup tells LRCLIB which song this phone plays.
+            lyrics_online: false,
             cache_mb: 1024,
             scrobble: true,
             theme: "SYSTEM".into(),

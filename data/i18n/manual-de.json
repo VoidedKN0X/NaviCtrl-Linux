@@ -32,5 +32,6 @@
  "{a0} dB": "{a0} dB",
  "{a0} dB  ·  Q {a1}": "{a0} dB  ·  Q {a1}",
  "{a0} kbps": "{a0} kbps",
- "{a0} min": "{a0} Min."
+ "{a0} min": "{a0} Min.",
+ "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server."
 }

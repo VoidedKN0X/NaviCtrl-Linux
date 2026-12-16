@@ -234,6 +234,10 @@ pub async fn sign_in(address: String, username: String, password: String) -> any
     let lower = raw.to_lowercase();
     let explicit = lower.starts_with("http://") || lower.starts_with("https://");
     let target = if explicit { raw.clone() } else { format!("https://{raw}") };
+    // A new server over plain HTTP only on your own network or VPN.
+    if crate::nethost::public_plain_http(&target) {
+        anyhow::bail!("{}", crate::i18n::t(crate::nethost::REFUSED));
+    }
     let username = username.trim().to_string();
     let client = Client::new(&target, &username, &password);
     crate::api::approve_cleartext(&client.base_url);
@@ -264,7 +268,8 @@ pub async fn sign_in(address: String, username: String, password: String) -> any
             if crate::ui::util::is_tls_problem(&e) {
                 return crate::ui::util::fail(f("Secure connection failed: {a0}. If your server only supports plain HTTP, type http:// in front of the address.", &[("a0", &t("certificate problem"))]));
             }
-            if crate::ui::util::is_connect_problem(&e) {
+            // Plain HTTP is only offered for an address on your own network or VPN.
+            if crate::ui::util::is_connect_problem(&e) && !crate::nethost::public_plain_http(&format!("http://{raw}")) {
                 return Err(HttpFallbackNeeded { http_url: format!("http://{raw}") }.into());
             }
             Err(e)

@@ -2,6 +2,7 @@
 pub mod accounts;
 pub mod backup;
 pub mod downloads;
+pub mod guard;
 pub mod keys;
 pub mod lock;
 pub mod network;

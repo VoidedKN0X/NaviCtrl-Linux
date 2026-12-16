@@ -433,5 +433,6 @@
 "{n} songs play next": "{n} titres lus ensuite",
 "{n} songs, {a1}": "{n} titres, {a1}",
 "{n} visit": "{n} visite",
-"{n} visits": "{n} visites"
+"{n} visits": "{n} visites",
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Le HTTP non chiffré n'est autorisé que pour les adresses de votre propre réseau ou VPN. Utilisez https:// pour ce serveur."
 }
