@@ -61,6 +61,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.9" date="2026-12-16">
+      <description>
+        <p>The app lock is harder to get around: the lock stays on when its settings file is removed, the wait after wrong PINs survives a restart, and Forgot PIN asks for the phone's password first. A new server over plain HTTP is only accepted on a home or private address. Online lyrics are off until you switch them on (existing settings are kept).</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.9</url>
+    </release>
     <release version="1.0.8" date="2026-12-16">
       <description>
         <p>Final review on a real phone: layout and text fixes (labels no longer cut off, in all four languages), lower idle CPU use where found, and screenshots for GNOME Software. Details in the commits.</p>
