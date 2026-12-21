@@ -1,6 +1,6 @@
 # NaviCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/NaviCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/NaviCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/NaviCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/NaviCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/NaviCtrl-Linux?label=release)](https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [NaviCtrl](https://github.com/VoidedKN0X/NaviCtrl), the full
 music player for your self-hosted [Navidrome](https://www.navidrome.org/) server, for Linux phones
@@ -10,35 +10,9 @@ no web view.
 
 Part of the Ctrl series by VKNXWorks.
 
-
 ## Screenshots
 
 <p><img src="data/screenshots/1-favourites.png" width="200" alt="Favourites from your Navidrome server"> <img src="data/screenshots/2-now-playing.png" width="200" alt="Now playing"> <img src="data/screenshots/3-search.png" width="200" alt="Search"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add navictrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `NaviCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring gst-plugins-base gst-plugins-good gst-libav
-tar xzf NaviCtrl-Linux-*-aarch64-alpine.tar.gz && cd NaviCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-NaviCtrl installs into your own `~/.local` (no root needed). Your server password is kept
-encrypted with a key in the keyring (gnome-keyring), so it needs to be running, as it is on Phosh.
-Everything listed is already part of a postmarketOS Phosh install.
 
 ## Features
 
@@ -125,10 +99,50 @@ ask for the phone's own screen lock. Music on this phone reads the Music folder 
 Android's media library. "Colour from wallpaper" uses the accent colour chosen in the phone's
 settings, as Phosh has no wallpaper colours.
 
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add navictrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `NaviCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring gst-plugins-base gst-plugins-good gst-libav
+tar xzf NaviCtrl-Linux-*-aarch64-alpine.tar.gz && cd NaviCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+NaviCtrl installs into your own `~/.local` (no root needed). Your server password is kept
+encrypted with a key in the keyring (gnome-keyring), so it needs to be running, as it is on Phosh.
+Everything listed is already part of a postmarketOS Phosh install.
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum NaviCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify NaviCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/NaviCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
 ## Privacy
 
 NaviCtrl talks only to your own Navidrome or Subsonic servers (and LRCLIB for lyrics when your server has none). Sign-ins are kept in the phone's keyring; it has no analytics and writes no log files.
 Developers: see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/NaviCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## The Ctrl series
 
@@ -188,17 +202,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | VaultCtrl | Bitwarden and Vaultwarden password manager | [VaultCtrl](https://github.com/VoidedKN0X/VaultCtrl) | [VaultCtrl-Linux](https://github.com/VoidedKN0X/VaultCtrl-Linux) |
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
-
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum NaviCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify NaviCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/NaviCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
 
 ## License
 
