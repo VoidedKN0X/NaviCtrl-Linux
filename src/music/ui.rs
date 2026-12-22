@@ -87,12 +87,15 @@ pub fn mini_player(_win: &Window) -> gtk::Widget {
     });
     card.add_controller(click);
     let fill = {
-        let (card, title, artist, play, bar, spinner) = (card.clone(), title.clone(), artist.clone(), play.clone(), bar.clone(), spinner.clone());
+        let (card, title, artist, play, next, bar, spinner) = (card.clone(), title.clone(), artist.clone(), play.clone(), next.clone(), bar.clone(), spinner.clone());
         move |s: &State| {
             card.set_visible(s.has_media());
             let Some(song) = &s.current else { return };
             title.set_label(&song.title);
-            artist.set_label(song.artist.as_deref().unwrap_or(""));
+            artist.set_label(song.artist.as_deref().unwrap_or(if song.is_radio() { t("Live") } else { "" }));
+            // A station has no next song and no progress.
+            next.set_visible(!song.is_radio() || s.queue.len() > 1);
+            bar.set_visible(!song.is_radio());
             play.set_icon_name(play_icon(s.playing));
             play.set_tooltip_text(Some(play_label(s.playing)));
             let loading = s.buffering;
@@ -153,7 +156,14 @@ pub fn open_now_playing(win: &Window) {
     let w2 = win.clone();
     header.pack_start(&icon_button("go-down-symbolic", t("Close"), &["square-button"], move || w2.pop()));
     let w2 = win.clone();
-    header.pack_end(&icon_button("view-more-symbolic", t("More"), &["square-button"], move || {
+    // A song's menu (rating, playlists, download) says nothing about a station: only stopping it does.
+    let w4 = win.clone();
+    let stop = icon_button("media-playback-stop-symbolic", t("Stop the radio"), &["square-button"], move || {
+        super::stop();
+        w4.pop();
+    });
+    header.pack_end(&stop);
+    let more = icon_button("view-more-symbolic", t("More"), &["square-button"], move || {
         let Some(song) = super::state().current else { return };
         let w3 = w2.clone();
         let extra = vec![
@@ -164,7 +174,8 @@ pub fn open_now_playing(win: &Window) {
             }),
         ];
         rows::song_sheet(&w2, &song, extra);
-    }));
+    });
+    header.pack_end(&more);
     let from = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let from_label = widgets::label(t("Playing from"));
     from_label.set_ellipsize(gtk::pango::EllipsizeMode::None);
@@ -269,6 +280,9 @@ pub fn open_now_playing(win: &Window) {
     times.append(&pos);
     times.append(&dur);
     body.append(&times);
+    // In place of the seek bar while a station plays: it is live, there is nothing to seek in.
+    let live = gtk::Label::builder().label(t("Live")).xalign(0.0).css_classes(["mono", "accent-text"]).margin_top(20).visible(false).build();
+    body.append(&live);
     // Dragging the bar: the time follows, the seek happens when you let go (a short pause).
     let scrub: Rc<Cell<Option<i64>>> = Rc::new(Cell::new(None));
     let scrub_gen = Rc::new(Cell::new(0u32));
@@ -360,14 +374,27 @@ pub fn open_now_playing(win: &Window) {
 
     let fill = {
         let (from_label, art) = (from_label.clone(), art.clone());
+        let (stop, more, live, times, album, lyr, prev, next) = (stop.clone(), more.clone(), live.clone(), times.clone(), album.clone(), lyr.clone(), prev.clone(), next.clone());
         let (stack, album_l, title, artist_l, scale, pos, dur, shuffle, play, play_spin, repeat, scrub, heart, slp, slp_c) =
             (stack.clone(), album_l.clone(), title.clone(), artist_l.clone(), scale.clone(), pos.clone(), dur.clone(), shuffle.clone(), play.clone(), play_spin.clone(), repeat.clone(), scrub.clone(), heart.clone(), slp.clone(), slp_c.clone());
         move |s: &State| {
             stack.set_visible_child_name(if s.has_media() { "player" } else { "empty" });
             let Some(song) = &s.current else { return };
+            let radio = song.is_radio();
+            // A station on its own: nothing to skip to, shuffle or repeat.
+            let alone = radio && s.queue.len() < 2;
+            for w in [stop.upcast_ref::<gtk::Widget>(), live.upcast_ref()] {
+                w.set_visible(radio);
+            }
+            for w in [more.upcast_ref::<gtk::Widget>(), heart.upcast_ref(), scale.upcast_ref(), times.upcast_ref(), album.upcast_ref(), lyr.upcast_ref()] {
+                w.set_visible(!radio);
+            }
+            for w in [&shuffle, &prev, &next, &repeat] {
+                w.set_visible(!alone);
+            }
             let from = [song.album.clone().filter(|a| !a.is_empty()), song.suffix.clone().map(|x| x.to_uppercase())].into_iter().flatten().collect::<Vec<_>>().join(" · ");
             album_l.set_label(&from.to_uppercase());
-            from_label.set_label(&if s.endless { t("Endless queue") } else { t("Playing from") }.to_uppercase());
+            from_label.set_label(&if radio { t("Radio station") } else if s.endless { t("Endless queue") } else { t("Playing from") }.to_uppercase());
             // The record spins while music plays.
             if art.has_css_class("vinyl") && s.playing { art.add_css_class("spinning") } else { art.remove_css_class("spinning") }
             title.set_label(&song.title);
@@ -445,6 +472,9 @@ pub fn open_now_playing(win: &Window) {
             if let Some(old) = side_stack.child_by_name("panel") {
                 side_stack.remove(&old);
             }
+            let radio = super::on_radio();
+            l_b.set_visible(!radio);
+            let which = if radio { "queue" } else { which };
             let w = if which == "lyrics" { lyrics_panel() } else { Some(queue_panel()) };
             if let Some(w) = w {
                 side_stack.add_named(&w, Some("panel"));
@@ -508,7 +538,9 @@ fn sleep_sheet(win: &Window) {
     for m in [5u32, 10, 15, 30, 45, 60, 90] {
         body.append(&option(p("{n} minute", "{n} minutes", m as i64, &[]), Box::new(move || super::sleep_in(m))));
     }
-    body.append(&option(t("At the end of this song").into(), Box::new(super::sleep_at_end_of_track)));
+    if !s.on_radio() {
+        body.append(&option(t("At the end of this song").into(), Box::new(super::sleep_at_end_of_track)));
+    }
     if sleep_label(&s).is_some() {
         let b = option(t("Turn off").into(), Box::new(super::cancel_sleep));
         b.add_css_class("error-text");
@@ -546,6 +578,12 @@ fn lyrics_panel() -> Option<gtk::Widget> {
         Rc::new(move |song: crate::api::models::Song, refresh: bool| {
             if let Some(old) = stack.child_by_name("content") {
                 stack.remove(&old);
+            }
+            // (A station isn't a song: nobody is asked for its words.)
+            if song.is_radio() {
+                stack.add_named(&widgets::empty(crate::ui::stations::ICON, t("Radio station"), None), Some("content"));
+                again.set_visible(false);
+                return;
             }
             stack.add_named(&widgets::empty("audio-x-generic-symbolic", t("Looking for lyrics"), None), Some("content"));
             source.set_label("");

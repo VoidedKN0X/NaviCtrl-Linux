@@ -18,6 +18,11 @@ struct SongList {
     song: Vec<Song>,
 }
 #[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct RadioList {
+    internet_radio_station: Vec<RadioStation>,
+}
+#[derive(Deserialize, Default)]
 #[serde(default)]
 struct PlaylistList {
     playlist: Vec<Playlist>,
@@ -95,6 +100,14 @@ impl Client {
 
     pub async fn playlists(&self) -> Result<Vec<Playlist>> {
         Ok(self.get::<PlaylistList>("getPlaylists", "playlists", vec![]).await?.playlist)
+    }
+
+    /// The internet radio stations set up on the server, by name.
+    pub async fn radio_stations(&self) -> Result<Vec<RadioStation>> {
+        let mut l = self.get::<RadioList>("getInternetRadioStations", "internetRadioStations", vec![]).await?.internet_radio_station;
+        l.retain(|s| !s.stream_url.trim().is_empty());
+        l.sort_by_key(|s| s.name.to_lowercase());
+        Ok(l)
     }
 
     pub async fn playlist(&self, id: &str) -> Result<Playlist> {

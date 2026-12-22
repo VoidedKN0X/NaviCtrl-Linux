@@ -438,5 +438,14 @@
 "Rating": "Bewertung",
 "Remove the rating": "Bewertung entfernen",
 "Rate {a0} of 5": "Mit {a0} von 5 bewerten",
-"Rated {a0} of 5": "Mit {a0} von 5 bewertet"
+"Rated {a0} of 5": "Mit {a0} von 5 bewertet",
+"Radio": "Radio",
+"Radio station": "Radiosender",
+"Live": "Live",
+"Stop the radio": "Radio beenden",
+"No radio stations yet": "Noch keine Radiosender",
+"Stations are added on the server: in Navidrome, an administrator does that under Radios.": "Sender werden auf dem Server hinzugefügt: in Navidrome macht das ein Administrator unter Radios.",
+"These are the stations on your server's list. Listening goes straight from this phone to the station, which sees your phone's internet address. Your sign-in is never sent.": "Das sind die Sender auf der Liste deines Servers. Gehört wird direkt von diesem Telefon beim Sender, der die Internetadresse deines Telefons sieht. Deine Anmeldung wird nie mitgeschickt.",
+"not encrypted": "nicht verschlüsselt",
+"NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.": "NaviCtrl kann {a0} nicht abspielen: Unter der Adresse gibt es keinen Stream, den NaviCtrl kennt."
 }

@@ -12,6 +12,7 @@
 pub mod cache;
 pub mod dsp;
 mod mpris;
+pub mod radio;
 mod ui;
 
 use std::cell::RefCell;
@@ -24,10 +25,10 @@ use gtk::glib;
 use serde::{Deserialize, Serialize};
 
 use crate::api::Client;
-use crate::api::models::{PlayQueue, Song, SongSort};
+use crate::api::models::{PlayQueue, RadioStation, Song, SongSort};
 use crate::data::sealed::{Read, Sealed};
 use crate::data::{accounts, downloads, network, prefs};
-use crate::i18n::{p, t};
+use crate::i18n::{f, p, t};
 use crate::rt;
 use crate::ui::window::Window;
 
@@ -74,6 +75,10 @@ impl State {
     pub fn has_media(&self) -> bool {
         self.current.is_some()
     }
+    /// A radio station plays: live, nothing to seek in, no lyrics or rating.
+    pub fn on_radio(&self) -> bool {
+        self.current.as_ref().is_some_and(Song::is_radio)
+    }
     pub fn item_id(&self) -> Option<String> {
         self.current.as_ref().map(|s| s.id.clone())
     }
@@ -113,6 +118,26 @@ struct Music {
     /// Position to go to once the song is loaded (a restored queue).
     pending_seek: Option<i64>,
     preload: Option<(String, tokio::task::AbortHandle)>,
+    /// When it was paused (a station is tuned in again after a while).
+    paused_at: i64,
+}
+
+impl Music {
+    fn current(&self) -> Option<&Song> {
+        self.queue.get(self.index).map(|e| &e.song)
+    }
+    /// What comes after the current item. A station on its own has nothing after it, also on repeat.
+    fn after(&self, repeat: Repeat) -> Option<usize> {
+        if self.queue.len() == 1 && self.queue[0].song.is_radio() {
+            return None;
+        }
+        next_index(self.index, self.queue.len(), repeat)
+    }
+}
+
+/// A radio station is what plays (or is paused).
+pub fn on_radio() -> bool {
+    with(|m| m.current().is_some_and(Song::is_radio)).unwrap_or(false)
 }
 
 type Watcher = (glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn(&State)>);
@@ -156,6 +181,8 @@ static ADVANCED: AtomicBool = AtomicBool::new(false);
 static KEYS: AtomicU64 = AtomicU64::new(1);
 
 const PERIODIC_SAVE_MS: i64 = 5 * 60_000;
+/// A station paused for longer than this is tuned in again when you go on.
+const RADIO_STALE_MS: i64 = 5_000;
 
 fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
@@ -265,6 +292,7 @@ fn ensure() -> bool {
             fade_in: false,
             pending_seek: None,
             preload: None,
+            paused_at: 0,
         }))
     });
     mpris::start();
@@ -302,7 +330,7 @@ fn on_message(msg: &gst::Message) {
         }
         MessageView::Eos(_) => {
             // Without gapless (or after "at the end of this song"): the next song from here.
-            let next = with(|m| next_index(m.index, m.queue.len(), m.repeat)).flatten();
+            let next = with(|m| m.after(m.repeat)).flatten();
             let pause = PAUSE_AFTER_TRACK.with(|p| p.replace(false));
             match next {
                 Some(i) => {
@@ -350,12 +378,26 @@ fn on_message(msg: &gst::Message) {
                 notify();
             }
         }
+        MessageView::Tag(t) => {
+            // What a station says is on now, in its stream. It becomes the second line everywhere.
+            let Some(line) = t.tags().get::<gst::tags::Title>().map(|v| radio::on_air(v.get())) else { return };
+            let new = with(|m| {
+                let i = m.index;
+                let Some(s) = m.queue.get_mut(i).map(|e| &mut e.song).filter(|s| s.is_radio()) else { return false };
+                let new = s.artist != line;
+                s.artist = line;
+                new
+            });
+            if new == Some(true) {
+                notify();
+            }
+        }
         MessageView::Error(e) => {
             tracing::warn!("music: {}", crate::api::redact(&e.error().to_string()));
             toast(t("Couldn't load this"));
             // Skip a song that can't be played; stop at the end of the queue.
             let cur = with(|m| m.index).unwrap_or(0);
-            let next = with(|m| next_index(m.index, m.queue.len(), if m.repeat == Repeat::One { Repeat::Off } else { m.repeat })).flatten();
+            let next = with(|m| m.after(if m.repeat == Repeat::One { Repeat::Off } else { m.repeat })).flatten();
             match next {
                 Some(i) if i != cur => load(i, true),
                 _ => {
@@ -398,6 +440,10 @@ fn continues_album(a: &Song, b: &Song) -> bool {
 
 /// What GStreamer opens for `song`: a download, the file on this phone, or a stream (through the cache).
 fn uri_for(client: &Client, account_key: &str, song: &Song) -> String {
+    // A station: straight from the broadcaster, never through the cache (a live stream has no end to keep).
+    if let Some(u) = &song.radio_url {
+        return u.clone();
+    }
     if let Some(p) = downloads::completed_file(&song.id) {
         return glib::filename_to_uri(&p, None).map(|u| u.to_string()).unwrap_or_default();
     }
@@ -416,7 +462,7 @@ fn uri_for(client: &Client, account_key: &str, song: &Song) -> String {
 fn update_next() {
     let gapless = prefs::load().gapless;
     let pause = PAUSE_AFTER_TRACK.with(|p| p.get());
-    let next = with(|m| next_index(m.index, m.queue.len(), m.repeat).and_then(|i| m.queue.get(i)).map(|e| (m.client.clone(), m.account_key.clone(), e.song.clone()))).flatten();
+    let next = with(|m| m.after(m.repeat).and_then(|i| m.queue.get(i)).map(|e| (m.client.clone(), m.account_key.clone(), e.song.clone()))).flatten();
     *NEXT_URI.lock().unwrap() = if gapless && !pause { next.map(|(c, k, s)| uri_for(&c, &k, &s)) } else { None };
 }
 
@@ -454,11 +500,11 @@ fn load_at(index: usize, play: bool, position_ms: i64) {
 fn track_started() {
     let cur = with(|m| m.queue.get(m.index).map(|e| e.song.clone())).flatten();
     with(|m| {
-        m.scrobble_id = cur.as_ref().map(|s| s.id.clone());
+        m.scrobble_id = cur.as_ref().filter(|s| !s.is_radio()).map(|s| s.id.clone());
         m.listened_ms = 0;
         m.submitted = false;
     });
-    if let Some(s) = &cur {
+    if let Some(s) = cur.as_ref().filter(|s| !s.is_radio()) {
         scrobble(&s.id, false);
     }
     update_gain();
@@ -550,6 +596,10 @@ pub fn position_ms() -> i64 {
 
 fn duration_ms() -> i64 {
     with(|m| {
+        // (Live: what GStreamer guesses from the bit rate means nothing.)
+        if m.current().is_some_and(Song::is_radio) {
+            return None;
+        }
         m.playbin
             .query_duration::<gst::ClockTime>()
             .map(|d| d.mseconds() as i64)
@@ -627,7 +677,7 @@ fn preload_next() {
         }
         let n = next_index(m.index, m.queue.len(), m.repeat)?;
         let song = m.queue.get(n)?.song.clone();
-        if downloads::completed_file(&song.id).is_some() {
+        if song.is_radio() || downloads::completed_file(&song.id).is_some() {
             return None;
         }
         Some((m.client.clone(), m.account_key.clone(), song))
@@ -772,6 +822,29 @@ pub fn play(songs: Vec<Song>, start: usize) {
     start_queue(songs, start, false, None);
 }
 
+/// Tunes in to a radio station. The queue you were in is saved first, at its place: play again after
+/// [stop] brings it back.
+pub fn play_station(station: RadioStation) {
+    let s2 = station.clone();
+    fetch(async move { radio::resolve(&s2).await }, move |url| {
+        let Some(url) = url else {
+            toast(&f("NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.", &[("a0", &radio::name(&station))]));
+            return;
+        };
+        if !ensure() {
+            return;
+        }
+        save_now(true);
+        with(|m| {
+            m.queue = vec![entry(radio::song(&station, url))];
+            m.original = None;
+            m.index = 0;
+            m.more = None;
+        });
+        load(0, true);
+    });
+}
+
 /// Plays `songs` in random order.
 pub fn shuffle(songs: Vec<Song>) {
     start_queue(songs, 0, true, None);
@@ -868,8 +941,10 @@ pub fn is_running() -> bool {
 
 /// Stops and clears the queue (the mini player goes) and forgets the saved queue.
 pub fn stop() {
+    // Stopping a station leaves the queue from before it for next time.
+    let radio = on_radio();
     clear_player();
-    if let Some(key) = accounts::active_key() {
+    if let Some(key) = accounts::active_key().filter(|_| !radio) {
         forget_saved_queue(&key);
     }
 }
@@ -911,7 +986,16 @@ pub fn set_playing(playing: bool) {
         load(i, true);
         return;
     }
+    // Back to a station after a pause: what is on now, not what was on when you paused.
+    if playing && on_radio() && with(|m| !m.playing && now_ms() - m.paused_at > RADIO_STALE_MS).unwrap_or(false) {
+        let i = with(|m| m.index).unwrap_or(0);
+        load(i, true);
+        return;
+    }
     with(|m| {
+        if m.playing && !playing {
+            m.paused_at = now_ms();
+        }
         m.playing = playing;
         if !m.buffering || !playing {
             let _ = m.playbin.set_state(if playing { gst::State::Playing } else { gst::State::Paused });
@@ -935,6 +1019,9 @@ pub fn toggle() {
 }
 
 pub fn seek_to(ms: i64) {
+    if on_radio() {
+        return;
+    }
     let ok = with(|m| m.playbin.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT, gst::ClockTime::from_mseconds(ms.max(0) as u64)).is_ok());
     if ok.is_some() {
         with(|m| m.fade_in = false);
@@ -1217,7 +1304,10 @@ fn save_now(local: bool) {
     if songs.is_empty() {
         return;
     }
-    let pos = position_ms().max(0);
+    let (songs, index, pos) = radio::without(songs, index, position_ms().max(0));
+    if songs.is_empty() {
+        return;
+    }
     let ids: Vec<String> = songs.iter().map(|s| s.id.clone()).collect();
     if local {
         // A window around the current song keeps very long endless queues small on disk.

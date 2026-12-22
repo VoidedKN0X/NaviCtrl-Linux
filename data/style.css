@@ -240,6 +240,7 @@ row.queue-current { background: alpha(var(--accent-bg-color), 0.10); }
 row.destructive-row, row.destructive-row image { color: var(--error-color); }
 button.list-button { padding: 8px 8px 8px 20px; background: none; border-radius: 0; }
 .playlist-row { padding: 2px 0; }
+.station-art { border-radius: 10px; background: var(--card-bg-color); }
 /* Messages above the floating tab bar. */
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
 /* ... and above the mini player while something plays: over the bar, and at the bottom of other screens. */

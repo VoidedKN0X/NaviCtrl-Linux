@@ -144,5 +144,13 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
     let add = gtk::Button::builder().icon_name("list-add-symbolic").tooltip_text(t("New playlist")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
     let w = win.clone();
     add.connect_clicked(move |_| new_playlist(&w));
-    (outer.upcast(), vec![add.upcast()])
+    // The stations are on the server's list; music on this phone has none.
+    let radio = gtk::Button::builder().icon_name(crate::ui::stations::ICON).tooltip_text(t("Radio")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+    let w = win.clone();
+    radio.connect_clicked(move |_| crate::ui::stations::open(&w));
+    let r2 = radio.clone();
+    let fill = move || r2.set_visible(!accounts::active().is_some_and(|s| s.account.is_local()));
+    fill();
+    accounts::watch(&stack, fill);
+    (outer.upcast(), vec![radio.upcast(), add.upcast()])
 }

@@ -13,6 +13,7 @@ pub mod search;
 pub mod settings;
 pub mod signin;
 pub mod songs;
+pub mod stations;
 pub mod util;
 pub mod widgets;
 pub mod window;
@@ -21,7 +22,7 @@ pub mod you;
 use window::Window;
 
 /// Opens what a notification, the MPRIS "Raise" or NAVICTRL_PAGE points at (for checking screens on a
-/// device): a tab name, "album/<id>", "artist/<id>", "playlist/<id>", "you", "settings", "equalizer",
+/// device): a tab name, "album/<id>", "artist/<id>", "playlist/<id>", "stations", "you", "settings", "equalizer",
 /// "accounts", "downloads", "shares", "signin", "now-playing", "panel/lyrics|queue|sleep",
 /// "shuffle-all", "play-album/<id>", "menu-song/<id>", "app-lock", "backup-restore/<file>".
 pub fn open_target(win: &Window, target: &str) {
@@ -33,6 +34,7 @@ pub fn open_target(win: &Window, target: &str) {
         "artist" if !arg.is_empty() => detail::open_artist(win, arg),
         "playlist" if !arg.is_empty() => detail::open_playlist(win, arg),
         "you" => you::open(win),
+        "stations" => stations::open(win),
         #[cfg(feature = "testhooks")]
         "toast" => win.toast("A message that is long enough to wrap over two lines"),
         // A message while the mini player shows: over the tabs ("toast-mini") and on a pushed screen.

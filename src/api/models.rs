@@ -133,9 +133,31 @@ pub struct Song {
     pub is_dir: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub replay_gain: Option<ReplayGain>,
+    /// A radio station's stream address (such an item is never saved or sent to the server).
+    #[serde(skip)]
+    pub radio_url: Option<String>,
+}
+
+/// An internet radio station your server knows. Listening goes straight to the station.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RadioStation {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub name: String,
+    #[serde(deserialize_with = "de_string")]
+    pub stream_url: String,
 }
 
 impl Song {
+    pub const RADIO_PREFIX: &str = "radio:";
+
+    /// A radio station in the queue: live, so no length, no rating, no lyrics.
+    pub fn is_radio(&self) -> bool {
+        self.id.starts_with(Self::RADIO_PREFIX)
+    }
+
     /// "Artist · Album" (or just the artist).
     pub fn subtitle(&self, show_album: bool) -> String {
         let mut parts: Vec<&str> = vec![];

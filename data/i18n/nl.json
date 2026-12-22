@@ -438,5 +438,14 @@
 "Rating": "Beoordeling",
 "Remove the rating": "Beoordeling verwijderen",
 "Rate {a0} of 5": "{a0} van 5 geven",
-"Rated {a0} of 5": "Beoordeeld met {a0} van 5"
+"Rated {a0} of 5": "Beoordeeld met {a0} van 5",
+"Radio": "Radio",
+"Radio station": "Radiozender",
+"Live": "Live",
+"Stop the radio": "De radio stoppen",
+"No radio stations yet": "Nog geen radiozenders",
+"Stations are added on the server: in Navidrome, an administrator does that under Radios.": "Zenders voeg je toe op de server: in Navidrome doet een beheerder dat bij Radio's.",
+"These are the stations on your server's list. Listening goes straight from this phone to the station, which sees your phone's internet address. Your sign-in is never sent.": "Dit zijn de zenders op de lijst van je server. Luisteren gaat rechtstreeks van deze telefoon naar de zender, die het internetadres van je telefoon ziet. Je aanmelding wordt nooit meegestuurd.",
+"not encrypted": "niet versleuteld",
+"NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.": "NaviCtrl kan {a0} niet afspelen: op het adres staat geen stream die NaviCtrl kent."
 }

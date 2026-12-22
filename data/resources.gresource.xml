@@ -4,5 +4,6 @@
     <file alias="style.css">style.css</file>
     <file preprocess="xml-stripblanks" alias="icons/scalable/actions/heart-outline-symbolic.svg">icons/scalable/actions/heart-outline-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="icons/scalable/actions/multimedia-equalizer-symbolic.svg">icons/scalable/actions/multimedia-equalizer-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/navi-radio-symbolic.svg">icons/scalable/actions/navi-radio-symbolic.svg</file>
   </gresource>
 </gresources>

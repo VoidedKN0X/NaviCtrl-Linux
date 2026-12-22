@@ -29,6 +29,9 @@ Everything NaviCtrl for Android does, on a Linux phone:
 - **Playlists tab** with your playlists and the ones shared on your server: play, shuffle, play
   next, add to the queue or download them, make new ones, rename or delete your own, and remove
   songs (smart and other people's playlists stay read-only).
+- **Internet radio**: the stations on your server's list, from the Playlists tab. What a station says is
+  on now shows with it, in Phosh's media controls too. A station goes on live after a longer pause, and
+  the queue you were in is back after stopping it.
 - **Search** for songs, albums and artists as you type.
 - **Album and artist pages**: artwork, details, favourite, download all, Play and Shuffle, discs,
   the artist's popular songs, albums, similar artists and biography.
@@ -84,8 +87,9 @@ Everything NaviCtrl for Android does, on a Linux phone:
   from wallpaper** (on by default) or from NaviCtrl's orange; cards as solid rounded blocks, a
   floating pill tab bar that blurs what scrolls under it (solid with **Reduce transparency**), switches that tick, system fonts only.
   **Light, dark and pure black** themes. **English, Dutch, French and German**, following the phone's language.
-- **Privacy**: no telemetry. NaviCtrl talks to your own Navidrome server, and to LRCLIB only for
-  lyrics your server doesn't have (sending only the song's title, artist, album and length). The
+- **Privacy**: no telemetry. NaviCtrl talks to your own Navidrome server, to LRCLIB only for lyrics your
+  server doesn't have (sending only the song's title, artist, album and length), and to a radio
+  station you tap. The
   download list, the saved queue, cached lyrics and the extras of music on this phone are encrypted
   on the phone with a key in the keyring; a file that can't be opened is never written over, and the
   app offers **Try again** and **Start empty**.
@@ -139,7 +143,7 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-NaviCtrl talks only to your own Navidrome or Subsonic servers (and LRCLIB for lyrics when your server has none). Sign-ins are kept in the phone's keyring; it has no analytics and writes no log files.
+NaviCtrl talks only to your own Navidrome or Subsonic servers, to LRCLIB for lyrics when your server has none, and to a radio station you tap. That station sees your phone's internet address and NaviCtrl's name and version, nothing of your account; stations without encryption are marked, and what you listen to there isn't saved or scrobbled. Sign-ins are kept in the phone's keyring; it has no analytics and writes no log files.
 Developers: see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Security

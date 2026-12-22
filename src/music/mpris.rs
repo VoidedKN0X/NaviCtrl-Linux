@@ -106,7 +106,10 @@ fn metadata(s: &State) -> glib::Variant {
     if let Some(song) = &s.current {
         let id = &song.id;
         d.insert_value("mpris:trackid", &track_path(id).to_variant());
-        d.insert_value("mpris:length", &(s.duration_ms * 1000).to_variant());
+        // (A radio station has no length.)
+        if !song.is_radio() {
+            d.insert_value("mpris:length", &(s.duration_ms * 1000).to_variant());
+        }
         d.insert_value("xesam:title", &song.title.to_variant());
         if let Some(a) = &song.artist {
             d.insert_value("xesam:artist", &vec![a.clone()].to_variant());
@@ -139,7 +142,8 @@ fn property(iface: &str, name: &str) -> glib::Variant {
         (_, "Volume") => (if s.muted { 0.0 } else { s.volume as f64 / 100.0 }).to_variant(),
         (_, "Position") => (s.position_ms * 1000).to_variant(),
         (_, "CanGoNext") => (s.index + 1 < s.queue.len() || s.repeat != Repeat::Off).to_variant(),
-        (_, "CanGoPrevious") | (_, "CanPlay") | (_, "CanPause") | (_, "CanSeek") | (_, "CanControl") => s.has_media().to_variant(),
+        (_, "CanGoPrevious") | (_, "CanPlay") | (_, "CanPause") | (_, "CanControl") => s.has_media().to_variant(),
+        (_, "CanSeek") => (s.has_media() && !s.on_radio()).to_variant(),
         _ => false.to_variant(),
     }
 }
@@ -297,7 +301,9 @@ pub fn update(s: &State) {
         }
     }
     let art = BUS.with(|b| b.borrow().art.as_ref().map(|(_, u)| u.clone()));
-    let now = (status(s).to_string(), s.item_id().unwrap_or_default(), s.shuffle, loop_status(s.repeat).to_string(), if s.muted { 0 } else { s.volume }, art);
+    // (A station stays the same item while what is on changes.)
+    let on_air = s.current.as_ref().filter(|c| c.is_radio()).and_then(|c| c.artist.clone()).unwrap_or_default();
+    let now = (status(s).to_string(), format!("{}\n{on_air}", s.item_id().unwrap_or_default()), s.shuffle, loop_status(s.repeat).to_string(), if s.muted { 0 } else { s.volume }, art);
     let last = BUS.with(|b| b.borrow().last.clone());
     if last.as_ref() == Some(&now) {
         return;
@@ -311,6 +317,7 @@ pub fn update(s: &State) {
         changed.insert_value("Metadata", &metadata(s));
         changed.insert_value("CanGoNext", &(s.index + 1 < s.queue.len() || s.repeat != Repeat::Off).to_variant());
         changed.insert_value("CanGoPrevious", &s.has_media().to_variant());
+        changed.insert_value("CanSeek", &(s.has_media() && !s.on_radio()).to_variant());
     }
     if l.2 != now.2 {
         changed.insert_value("Shuffle", &now.2.to_variant());
