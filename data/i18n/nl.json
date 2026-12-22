@@ -434,5 +434,9 @@
 "{n} songs, {a1}": "{n} nummers, {a1}",
 "{n} visit": "{n} bezoek",
 "{n} visits": "{n} bezoeken",
-"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server."
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server.",
+"Rating": "Beoordeling",
+"Remove the rating": "Beoordeling verwijderen",
+"Rate {a0} of 5": "{a0} van 5 geven",
+"Rated {a0} of 5": "Beoordeeld met {a0} van 5"
 }

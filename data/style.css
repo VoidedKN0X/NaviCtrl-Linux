@@ -213,6 +213,9 @@ listview.row-list > row:selected { background: none; }
 button.hero-main { min-height: 52px; border-radius: 999px; font-weight: 600; padding: 0 20px; background: var(--window-fg-color); color: var(--window-bg-color); }
 button.hero-outline { min-height: 52px; border-radius: 999px; font-weight: 600; padding: 0 18px; background: transparent; border: 1px solid var(--window-fg-color); }
 button.sheet-action { padding: 12px 24px; border-color: var(--ctrl-divider); border-radius: 0; min-height: 52px; background: none; border-top: 1px solid var(--ctrl-divider); font-weight: normal; }
+/* The five stars of a song's sheet: full touch targets, the stars larger than a list icon. */
+button.rating-star { min-width: 44px; min-height: 44px; padding: 0; }
+button.rating-star image { -gtk-icon-size: 24px; }
 button.sheet-action:hover { background: alpha(currentColor, 0.05); }
 button.profile-button { min-width: 44px; min-height: 44px; padding: 0; }
 .profile-initials { font-weight: 700; font-size: 0.95em; }

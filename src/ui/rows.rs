@@ -115,6 +115,51 @@ pub fn on_long_press(w: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
 
 /// A bottom sheet with a header (artwork, title, details) and a list of actions.
 pub fn sheet(win: &Window, art: Option<String>, icon: &str, title: &str, subtitle: &str, actions: Vec<Action>) -> adw::Dialog {
+    sheet_with(win, art, icon, title, subtitle, None, actions)
+}
+
+/// The five stars of a song's sheet: tap one to rate, tap the rating it has to take it away. The
+/// sheet stays open; the server hears at once (ratings.rs).
+fn rating_row(song: &Song) -> gtk::Widget {
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    row.set_margin_start(16);
+    row.set_margin_end(16);
+    row.set_margin_bottom(6);
+    row.update_property(&[gtk::accessible::Property::Label(t("Rating"))]);
+    let stars: Vec<gtk::Button> = (1..=5).map(|_| gtk::Button::builder().css_classes(["flat", "circular", "rating-star"]).build()).collect();
+    let (id, from_server) = (song.id.clone(), song.user_rating);
+    let show: Rc<dyn Fn()> = {
+        let (stars, id) = (stars.clone(), id.clone());
+        Rc::new(move || {
+            let now = crate::data::ratings::of(&id, from_server);
+            for (i, b) in stars.iter().enumerate() {
+                let n = i as i64 + 1;
+                b.set_icon_name(if n <= now { "starred-symbolic" } else { "non-starred-symbolic" });
+                if n <= now { b.add_css_class("accent-text") } else { b.remove_css_class("accent-text") }
+                let label = if n == now { t("Remove the rating").to_string() } else { f("Rate {a0} of 5", &[("a0", &n)]) };
+                b.set_tooltip_text(Some(&label));
+                b.update_property(&[gtk::accessible::Property::Label(&label)]);
+            }
+        })
+    };
+    show();
+    for (i, b) in stars.iter().enumerate() {
+        let (id, show) = (id.clone(), show.clone());
+        b.connect_clicked(move |_| {
+            let now = crate::data::ratings::of(&id, from_server);
+            crate::data::ratings::set(&id, crate::data::ratings::after_tap(now, i as i64 + 1));
+            show();
+        });
+        row.append(b);
+    }
+    // Put back when the server says no.
+    let s2 = show.clone();
+    stars::watch(&row, move || s2());
+    row.upcast()
+}
+
+/// [sheet] with a widget of its own between the header and the actions.
+pub fn sheet_with(win: &Window, art: Option<String>, icon: &str, title: &str, subtitle: &str, top: Option<gtk::Widget>, actions: Vec<Action>) -> adw::Dialog {
     let d = adw::Dialog::builder().content_width(440).build();
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.set_margin_bottom(12);
@@ -135,6 +180,9 @@ pub fn sheet(win: &Window, art: Option<String>, icon: &str, title: &str, subtitl
     }
     head.append(&texts);
     body.append(&head);
+    if let Some(top) = top {
+        body.append(&top);
+    }
     for a in actions {
         let b = gtk::Button::builder().css_classes(["sheet-action"]).build();
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 20);
@@ -200,7 +248,7 @@ pub fn song_sheet(win: &Window, song: &Song, extra: Vec<Action>) {
     }
     a.extend(extra);
     let sub = [s.subtitle(true), tech_line(&s)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("\n");
-    sheet(win, art, "audio-x-generic-symbolic", &s.title, &sub, a);
+    sheet_with(win, art, "audio-x-generic-symbolic", &s.title, &sub, Some(rating_row(&s)), a);
 }
 
 /// An album's menu. Album lists don't include tracks, so they're fetched when an action needs them.
@@ -444,8 +492,16 @@ impl SongRow {
         let dl = gtk::Image::builder().icon_name("folder-download-symbolic").pixel_size(12).css_classes(["accent-text"]).visible(false).tooltip_text(t("Downloaded")).build();
         let heart = gtk::Image::builder().icon_name("emote-love-symbolic").pixel_size(12).css_classes(["accent-text"]).visible(false).tooltip_text(t("Favourite")).build();
         let sub = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).hexpand(true).build();
+        // The song's rating, when it has one: a small star and the number.
+        let rated = gtk::Box::new(gtk::Orientation::Horizontal, 1);
+        rated.set_visible(false);
+        rated.add_css_class("accent-text");
+        rated.append(&gtk::Image::builder().icon_name("starred-symbolic").pixel_size(12).build());
+        let rated_n = gtk::Label::builder().css_classes(["caption", "mono"]).build();
+        rated.append(&rated_n);
         line.append(&dl);
         line.append(&heart);
+        line.append(&rated);
         line.append(&sub);
         texts.append(&title);
         texts.append(&line);
@@ -458,6 +514,7 @@ impl SongRow {
         let fill: Rc<dyn Fn()> = {
             let (bound, ctx) = (bound.clone(), ctx.clone());
             let (title, sub, dl, heart, dur, number, eq, menu, root) = (title.clone(), sub.clone(), dl.clone(), heart.clone(), dur.clone(), number.clone(), eq.clone(), menu.clone(), root.clone());
+            let (rated, rated_n) = (rated.clone(), rated_n.clone());
             Rc::new(move || {
                 let b = bound.borrow();
                 let Some((s, _)) = b.as_ref() else {
@@ -467,6 +524,7 @@ impl SongRow {
                     set_art(None);
                     dl.set_visible(false);
                     heart.set_visible(false);
+                    rated.set_visible(false);
                     dur.set_visible(false);
                     eq.set_visible(false);
                     menu.set_visible(false);
@@ -484,6 +542,10 @@ impl SongRow {
                 dur.set_label(&fmt::clock(s.duration.unwrap_or(0) * 1000));
                 dl.set_visible(downloads::completed_ids().contains(&s.id));
                 heart.set_visible(stars::is_starred(&s.id, s.starred.is_some()));
+                let stars_now = crate::data::ratings::of(&s.id, s.user_rating);
+                rated.set_visible(stars_now > 0);
+                rated_n.set_label(&stars_now.to_string());
+                rated.set_tooltip_text(Some(&f("Rated {a0} of 5", &[("a0", &stars_now)])));
                 let playing = crate::music::current_id().as_deref() == Some(s.id.as_str());
                 eq.set_visible(playing);
                 number.set_visible(!playing);

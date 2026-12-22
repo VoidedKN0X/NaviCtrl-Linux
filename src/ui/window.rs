@@ -246,6 +246,7 @@ impl Window {
             if before.is_some() {
                 crate::music::reset();
             }
+            crate::data::ratings::clear();
             crate::data::stars::clear();
             if key.is_some() {
                 crate::music::connect();

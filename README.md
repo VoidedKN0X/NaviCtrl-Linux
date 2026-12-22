@@ -24,6 +24,8 @@ Everything NaviCtrl for Android does, on a Linux phone:
   all** plays an endless random queue; **Play** plays the list in its order, topping the queue up as
   it goes. **Downloaded only** shows the songs saved on the phone.
 - **Favourites tab** for songs, albums and artists.
+- **Star ratings**: rate a song from one to five stars in its menu (in any list and in Now playing);
+  rated songs show their stars in the lists. Ratings are kept on your server.
 - **Playlists tab** with your playlists and the ones shared on your server: play, shuffle, play
   next, add to the queue or download them, make new ones, rename or delete your own, and remove
   songs (smart and other people's playlists stay read-only).

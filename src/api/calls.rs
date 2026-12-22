@@ -130,6 +130,11 @@ impl Client {
         self.call(if starred { "star" } else { "unstar" }, vec![(kind.param(), s(id))]).await.map(|_| ())
     }
 
+    /// A song's rating: 1 to 5 stars, 0 takes the rating away.
+    pub async fn set_rating(&self, id: &str, rating: i64) -> Result<()> {
+        self.call("setRating", vec![("id", s(id)), ("rating", rating.clamp(0, 5).to_string())]).await.map(|_| ())
+    }
+
     pub async fn search(&self, query: &str) -> Result<SearchResult> {
         self.get("search3", "searchResult3", vec![("query", s(query)), ("artistCount", s(10)), ("albumCount", s(20)), ("songCount", s(40))]).await
     }

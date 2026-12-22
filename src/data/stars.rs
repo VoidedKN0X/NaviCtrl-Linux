@@ -31,6 +31,11 @@ pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn() + 'static
     WATCHERS.with(|w| w.borrow_mut().push((weak, f)));
 }
 
+/// Something else the rows show next to the heart changed (a rating): the same watchers hear it.
+pub fn notify() {
+    changed();
+}
+
 fn changed() {
     let list: Vec<_> = WATCHERS.with(|w| {
         let mut w = w.borrow_mut();

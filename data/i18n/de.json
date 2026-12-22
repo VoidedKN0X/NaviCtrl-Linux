@@ -434,5 +434,9 @@
 "{n} songs, {a1}": "{n} Songs, {a1}",
 "{n} visit": "{n} Aufruf",
 "{n} visits": "{n} Aufrufe",
-"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server."
+"Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server.",
+"Rating": "Bewertung",
+"Remove the rating": "Bewertung entfernen",
+"Rate {a0} of 5": "Mit {a0} von 5 bewerten",
+"Rated {a0} of 5": "Mit {a0} von 5 bewertet"
 }
