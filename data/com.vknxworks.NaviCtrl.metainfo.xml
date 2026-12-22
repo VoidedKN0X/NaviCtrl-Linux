@@ -61,6 +61,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-22">
+      <description>
+        <p>Internet radio. The stations on your server's list are under Playlists › Radio; your phone plays them directly, shows the song the station names, and never sends the station your sign-in.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-22">
       <description>
         <p>Star ratings: rate a song from one to five stars in its menu, in any list and in Now playing. Rated songs show their stars in the lists, and the ratings are kept on your server.</p>

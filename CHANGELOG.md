@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-22)
+
+internet radio. The stations on your server's list are under Playlists › Radio; your phone plays them directly, shows the song the station names, and never sends the station your sign-in.
+
 ## v1.0.11 (2026-12-22)
 
 Star ratings: rate a song from one to five stars in its menu, in any list and in Now playing. Rated songs show their stars in the lists, and the ratings are kept on your server.
