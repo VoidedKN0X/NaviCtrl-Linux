@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-22)
+
+Messages at the bottom now show above the tab bar and above the mini player instead of covering them, and wrap instead of being cut off. Tapping the tab you are already on scrolls its list back to the top.
+
 ## v1.0.9 (2026-12-16)
 
 The app lock is harder to get around: the lock stays on when its settings file is removed, the wait after wrong PINs survives a restart, and Forgot PIN asks for the phone's password first. A new server over plain HTTP is only accepted on a home or private address. Online lyrics are off until you switch them on (existing settings are kept).
