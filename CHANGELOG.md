@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-22)
+
+Star ratings: rate a song from one to five stars in its menu, in any list and in Now playing. Rated songs show their stars in the lists, and the ratings are kept on your server.
+
 ## v1.0.10 (2026-12-22)
 
 Messages at the bottom now show above the tab bar and above the mini player instead of covering them, and wrap instead of being cut off. Tapping the tab you are already on scrolls its list back to the top.

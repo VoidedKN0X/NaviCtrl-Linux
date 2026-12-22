@@ -1,6 +1,6 @@
 [package]
 name = "navictrl"
-version = "1.0.10"
+version = "1.0.11"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "NaviCtrl for Linux phones: a full music player for your Navidrome server (GTK4/libadwaita)"
