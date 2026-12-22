@@ -33,6 +33,23 @@ pub fn open_target(win: &Window, target: &str) {
         "artist" if !arg.is_empty() => detail::open_artist(win, arg),
         "playlist" if !arg.is_empty() => detail::open_playlist(win, arg),
         "you" => you::open(win),
+        #[cfg(feature = "testhooks")]
+        "toast" => win.toast("A message that is long enough to wrap over two lines"),
+        // A message while the mini player shows: over the tabs ("toast-mini") and on a pushed screen.
+        #[cfg(feature = "testhooks")]
+        "toast-mini" | "toast-mini-page" => {
+            crate::music::play_song_list(crate::api::models::SongSort::Title, true, 0);
+            let (w, page) = (win.clone(), parts[0] == "toast-mini-page");
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(3500), move || {
+                if page {
+                    settings::open(&w);
+                }
+                for ms in [900, 6900] {
+                    let w2 = w.clone();
+                    gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(ms), move || w2.toast("A message that is long enough to wrap over two lines"));
+                }
+            });
+        }
         "settings" => settings::open(win),
         "equalizer" => settings::open_equalizer(win),
         "accounts" => you::accounts_page(win),

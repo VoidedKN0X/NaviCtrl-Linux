@@ -129,9 +129,27 @@ impl Window {
     pub fn pop(&self) {
         self.0.nav.pop();
     }
+    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    fn lift_toasts(&self) {
+        let home = self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home");
+        // While something plays, the mini player sits above the bar (or at the bottom of a pushed
+        // screen): the message goes above that too, not over it.
+        let mini = MINI_SHOWN.with(|m| m.get());
+        for (class, on) in [("above-bar", home && !mini), ("above-bar-mini", home && mini), ("above-mini", !home && mini)] {
+            if on {
+                self.0.toasts.add_css_class(class);
+            } else {
+                self.0.toasts.remove_css_class(class);
+            }
+        }
+    }
     pub fn toast(&self, t: &str) {
-        let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
+        // A long text wraps instead of being cut off at the edge of the message.
+        let toast = adw::Toast::new("");
+        let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(34).justify(gtk::Justification::Center).build();
+        toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
+        self.lift_toasts();
         self.0.toasts.add_toast(toast);
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
@@ -245,4 +263,14 @@ impl Window {
 
 fn blank() -> adw::NavigationPage {
     adw::NavigationPage::builder().title("NaviCtrl").tag("blank").child(&gtk::Box::new(gtk::Orientation::Vertical, 0)).build()
+}
+
+thread_local! {
+    /// The mini player is on screen.
+    static MINI_SHOWN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The mini player came on screen or left it (messages keep clear of it).
+pub fn mini_shown(on: bool) {
+    MINI_SHOWN.with(|m| m.set(on));
 }

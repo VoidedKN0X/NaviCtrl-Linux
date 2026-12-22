@@ -45,6 +45,8 @@ pub fn mini_player(_win: &Window) -> gtk::Widget {
     }
     let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
     card.add_css_class("mini-player");
+    card.connect_map(|_| crate::ui::window::mini_shown(true));
+    card.connect_unmap(|_| crate::ui::window::mini_shown(false));
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     row.set_margin_start(8);
     row.set_margin_end(8);
