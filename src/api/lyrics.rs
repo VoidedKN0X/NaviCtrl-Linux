@@ -538,11 +538,6 @@ pub fn forget_account(account_key: &str) {
     let _ = std::fs::remove_dir_all(root().join(account_dir(account_key)));
 }
 
-/// "Forgot PIN?": every cached lyric goes.
-pub fn forget_everything() {
-    let _ = std::fs::remove_dir_all(root());
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

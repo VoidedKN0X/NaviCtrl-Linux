@@ -152,11 +152,6 @@ pub fn forget_account(account_key: &str) {
     }
 }
 
-/// "Forgot PIN?": the whole cache goes.
-pub fn clear() {
-    let _ = std::fs::remove_dir_all(dir());
-}
-
 fn parse_range(v: &str) -> Option<(u64, Option<u64>)> {
     let r = v.trim().strip_prefix("bytes=")?;
     let (a, b) = r.split_once('-')?;

@@ -1,4 +1,5 @@
 {
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREI · OHNE TELEMETRIE · ARM64",
  "Classical": "Klassik",
  "Copied": "Kopiert",
  "Couldn't open the keyring to keep your sign-in safe.": "Der Schlüsselbund konnte nicht geöffnet werden, um deine Anmeldung sicher aufzubewahren.",
@@ -33,5 +34,11 @@
  "{a0} dB  ·  Q {a1}": "{a0} dB  ·  Q {a1}",
  "{a0} kbps": "{a0} kbps",
  "{a0} min": "{a0} Min.",
- "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server."
+ "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Unverschlüsseltes HTTP ist nur für Adressen in deinem eigenen Netzwerk oder VPN erlaubt. Verwende https:// für diesen Server.",
+"Continue": "Weiter",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Handy fragt vielleicht zuerst nach seinem Passwort.",
+"Delete and reset": "Zurücksetzen",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
+"Something went wrong": "Etwas ist schiefgelaufen"
 }

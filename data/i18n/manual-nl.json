@@ -1,4 +1,5 @@
 {
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · ARM64",
  "Classical": "Klassiek",
  "Copied": "Gekopieerd",
  "Couldn't open the keyring to keep your sign-in safe.": "Kan de sleutelbos niet openen om je aanmelding veilig te bewaren.",
@@ -33,5 +34,11 @@
  "{a0} dB  ·  Q {a1}": "{a0} dB  ·  Q {a1}",
  "{a0} kbps": "{a0} kbps",
  "{a0} min": "{a0} min",
- "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server."
+ "Plain HTTP is only allowed for addresses on your own network or VPN. Use https:// for this server.": "Gewone HTTP is alleen toegestaan voor adressen op je eigen netwerk of VPN. Gebruik https:// voor deze server.",
+"Continue": "Doorgaan",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Delete and reset": "Wissen en resetten",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"Something went wrong": "Er ging iets mis"
 }

@@ -124,7 +124,7 @@
 "Frees {a0} on this phone.": "Gibt {a0} auf diesem Handy frei.",
 "Frequency": "Frequenz",
 "GNU General Public License v3.0": "GNU General Public License v3.0",
-"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREE · TELEMETRY-FREE · ARM64",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREI · OHNE TELEMETRIE · ARM64",
 "Gain": "Verstärkung",
 "Gapless playback": "Lückenlose Wiedergabe",
 "Go to album": "Zum Album",
@@ -212,7 +212,7 @@
 "On this phone": "Auf diesem Handy",
 "Once Navidrome has scanned your music, every song shows up here.": "Sobald Navidrome deine Musik gescannt hat, erscheint hier jeder Song.",
 "Only do this if trying again doesn't help. What can't be opened is kept aside on this phone, not deleted, but NaviCtrl won't show it: the download list starts empty, and music on this phone starts without its favourites, ratings, play counts and playlists. Downloaded songs stay on the phone without being listed: download a song again to get it back in the list, or delete NaviCtrl's music folder (~/.local/share/navictrl/music) to free the space. Nothing changes on your server.": "Mach das nur, wenn erneutes Versuchen nicht hilft. Was sich nicht öffnen lässt, wird auf diesem Telefon beiseitegelegt, nicht gelöscht, aber NaviCtrl zeigt es nicht an: Die Download-Liste beginnt leer, und die Musik auf diesem Telefon beginnt ohne Favoriten, Bewertungen, Wiedergabezahlen und Playlists. Heruntergeladene Titel bleiben auf dem Telefon, ohne aufgelistet zu werden: Lade einen Titel erneut herunter, um ihn wieder in die Liste zu bekommen, oder lösche den Musikordner von NaviCtrl (~/.local/share/navictrl/music), um den Platz freizugeben. Auf deinem Server ändert sich nichts.",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Nur starke Biometrie wie dein Fingerabdruck, geprüft von der sicheren Hardware des Handys. Nach einem Neustart und alle 72 Stunden ist weiterhin die PIN nötig.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Dein Fingerabdruck, geprüft vom Handy selbst. Die PIN wird nach einem Neustart und alle 72 Stunden weiterhin gebraucht.",
 "Only the song's title, artist, album and length are sent to lrclib.net, a free, open lyrics database. Nothing about you or your server. Lyrics are kept on the phone, so each song is looked up once. Never used for music on this phone.": "Nur Titel, Künstler, Album und Länge des Songs werden an lrclib.net gesendet, eine freie, offene Songtext-Datenbank. Nichts über dich oder deinen Server. Songtexte bleiben auf dem Handy, daher wird jeder Song nur einmal gesucht. Nie für Musik auf diesem Handy verwendet.",
 "Only when the app restarts": "Nur beim Neustart der App",
 "Only while the equalizer is on.": "Nur, wenn der Equalizer an ist.",
@@ -447,5 +447,10 @@
 "Stations are added on the server: in Navidrome, an administrator does that under Radios.": "Sender werden auf dem Server hinzugefügt: in Navidrome macht das ein Administrator unter Radios.",
 "These are the stations on your server's list. Listening goes straight from this phone to the station, which sees your phone's internet address. Your sign-in is never sent.": "Das sind die Sender auf der Liste deines Servers. Gehört wird direkt von diesem Telefon beim Sender, der die Internetadresse deines Telefons sieht. Deine Anmeldung wird nie mitgeschickt.",
 "not encrypted": "nicht verschlüsselt",
-"NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.": "NaviCtrl kann {a0} nicht abspielen: Unter der Adresse gibt es keinen Stream, den NaviCtrl kennt."
+"NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.": "NaviCtrl kann {a0} nicht abspielen: Unter der Adresse gibt es keinen Stream, den NaviCtrl kennt.",
+"Continue": "Weiter",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Handy fragt vielleicht zuerst nach seinem Passwort.",
+"Delete and reset": "Zurücksetzen",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal."
 }

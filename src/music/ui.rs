@@ -379,7 +379,13 @@ pub fn open_now_playing(win: &Window) {
             (stack.clone(), album_l.clone(), title.clone(), artist_l.clone(), scale.clone(), pos.clone(), dur.clone(), shuffle.clone(), play.clone(), play_spin.clone(), repeat.clone(), scrub.clone(), heart.clone(), slp.clone(), slp_c.clone());
         move |s: &State| {
             stack.set_visible_child_name(if s.has_media() { "player" } else { "empty" });
-            let Some(song) = &s.current else { return };
+            // Nothing plays: no "playing from", menu or stop above an empty page.
+            from.set_visible(s.current.is_some());
+            let Some(song) = &s.current else {
+                more.set_visible(false);
+                stop.set_visible(false);
+                return;
+            };
             let radio = song.is_radio();
             // A station on its own: nothing to skip to, shuffle or repeat.
             let alone = radio && s.queue.len() < 2;

@@ -5,6 +5,7 @@ pub mod favourites;
 pub mod fmt;
 pub mod home;
 pub mod images;
+pub mod near;
 pub mod list;
 pub mod lock;
 pub mod playlists;

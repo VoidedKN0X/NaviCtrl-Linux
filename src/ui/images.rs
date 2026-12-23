@@ -113,19 +113,24 @@ pub fn load(pic: &gtk::Picture, url: &str) {
     }
     let weak = pic.downgrade();
     let url = url.to_string();
-    rt::spawn_local(async move {
-        let Some(tex) = texture(url.clone()).await else {
+    // (Only when it comes near the screen, and still wanted then.)
+    let (w2, u2) = (pic.downgrade(), url.clone());
+    let wanted = move || w2.upgrade().is_some_and(|p| unsafe { p.data::<String>("navictrl-url").is_some_and(|u| *u.as_ref() == u2) });
+    crate::ui::near::when_near(pic, wanted, move || {
+        rt::spawn_local(async move {
+            let Some(tex) = texture(url.clone()).await else {
+                if let Some(p) = weak.upgrade() {
+                    p.add_css_class("art-failed");
+                }
+                return;
+            };
             if let Some(p) = weak.upgrade() {
-                p.add_css_class("art-failed");
+                let current = unsafe { p.data::<String>("navictrl-url").map(|u| u.as_ref().clone()) };
+                if current.as_deref() == Some(url.as_str()) {
+                    p.set_paintable(Some(&tex));
+                }
             }
-            return;
-        };
-        if let Some(p) = weak.upgrade() {
-            let current = unsafe { p.data::<String>("navictrl-url").map(|u| u.as_ref().clone()) };
-            if current.as_deref() == Some(url.as_str()) {
-                p.set_paintable(Some(&tex));
-            }
-        }
+        });
     });
 }
 
@@ -134,6 +139,9 @@ pub fn art(url: Option<&str>, width: i32, height: i32, placeholder: Option<&str>
     let o = gtk::Overlay::builder().css_classes(["art", css]).overflow(gtk::Overflow::Hidden).build();
     if width > 0 || height > 0 {
         o.set_size_request(width, height);
+        // The placeholder fills the picture, not the row or card it stands in.
+        o.set_hexpand(false);
+        o.set_vexpand(false);
     }
     let ph = gtk::Box::builder().css_classes(["art-placeholder"]).hexpand(true).vexpand(true).build();
     match placeholder {

@@ -198,6 +198,7 @@ fn tracks() -> Vec<Track> {
         }
         changed = true;
         if discoverer.is_none() {
+            let _ = gst::init();
             discoverer = gst_pbutils::Discoverer::new(gst::ClockTime::from_seconds(5)).ok();
         }
         let Some(d) = discoverer.as_ref() else { break };
@@ -760,6 +761,7 @@ pub fn cover_bytes(spec: &str) -> Result<Vec<u8>> {
     let path = PathBuf::from(&tr.path);
     let mut raw: Option<Vec<u8>> = None;
     if let Ok(uri) = gtk::glib::filename_to_uri(&path, None) {
+        let _ = gst::init();
         if let Ok(d) = gst_pbutils::Discoverer::new(gst::ClockTime::from_seconds(5)) {
             if let Ok(info) = d.discover_uri(&uri) {
                 if let Some(tags) = info.tags() {

@@ -124,7 +124,7 @@
 "Frees {a0} on this phone.": "Maakt {a0} vrij op deze telefoon.",
 "Frequency": "Frequentie",
 "GNU General Public License v3.0": "GNU General Public License v3.0",
-"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-VRIJ · GEEN TELEMETRIE · ARM64",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · ARM64",
 "Gain": "Versterking",
 "Gapless playback": "Naadloos afspelen",
 "Go to album": "Naar het album",
@@ -212,7 +212,7 @@
 "On this phone": "Op deze telefoon",
 "Once Navidrome has scanned your music, every song shows up here.": "Zodra Navidrome je muziek gescand heeft, verschijnt elk nummer hier.",
 "Only do this if trying again doesn't help. What can't be opened is kept aside on this phone, not deleted, but NaviCtrl won't show it: the download list starts empty, and music on this phone starts without its favourites, ratings, play counts and playlists. Downloaded songs stay on the phone without being listed: download a song again to get it back in the list, or delete NaviCtrl's music folder (~/.local/share/navictrl/music) to free the space. Nothing changes on your server.": "Doe dit alleen als opnieuw proberen niet helpt. Wat niet geopend kan worden, blijft apart bewaard op deze telefoon en wordt niet verwijderd, maar NaviCtrl toont het niet: de downloadlijst begint leeg, en muziek op deze telefoon begint zonder favorieten, beoordelingen, aantal keer afgespeeld en afspeellijsten. Gedownloade nummers blijven op de telefoon zonder in de lijst te staan: download een nummer opnieuw om het terug in de lijst te krijgen, of verwijder de muziekmap van NaviCtrl (~/.local/share/navictrl/music) om de ruimte vrij te maken. Er verandert niets op je server.",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Alleen sterke biometrie zoals je vingerafdruk, gecontroleerd door de beveiligde hardware van de telefoon. De pincode blijft nodig na een herstart en om de 72 uur.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Je vingerafdruk, gecontroleerd door de telefoon zelf. De pincode blijft nodig na een herstart en om de 72 uur.",
 "Only the song's title, artist, album and length are sent to lrclib.net, a free, open lyrics database. Nothing about you or your server. Lyrics are kept on the phone, so each song is looked up once. Never used for music on this phone.": "Alleen de titel, de artiest, het album en de lengte van het nummer worden naar lrclib.net gestuurd, een gratis, open songtekstendatabank. Niets over jou of je server. Songteksten worden op de telefoon bewaard, zodat elk nummer maar één keer opgezocht wordt. Nooit gebruikt voor muziek op deze telefoon.",
 "Only when the app restarts": "Alleen als de app opnieuw start",
 "Only while the equalizer is on.": "Alleen zolang de equalizer aanstaat.",
@@ -447,5 +447,10 @@
 "Stations are added on the server: in Navidrome, an administrator does that under Radios.": "Zenders voeg je toe op de server: in Navidrome doet een beheerder dat bij Radio's.",
 "These are the stations on your server's list. Listening goes straight from this phone to the station, which sees your phone's internet address. Your sign-in is never sent.": "Dit zijn de zenders op de lijst van je server. Luisteren gaat rechtstreeks van deze telefoon naar de zender, die het internetadres van je telefoon ziet. Je aanmelding wordt nooit meegestuurd.",
 "not encrypted": "niet versleuteld",
-"NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.": "NaviCtrl kan {a0} niet afspelen: op het adres staat geen stream die NaviCtrl kent."
+"NaviCtrl can't play {a0}: its address has no stream NaviCtrl knows.": "NaviCtrl kan {a0} niet afspelen: op het adres staat geen stream die NaviCtrl kent.",
+"Continue": "Doorgaan",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Delete and reset": "Wissen en resetten",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw."
 }

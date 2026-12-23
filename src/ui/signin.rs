@@ -53,7 +53,11 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     no.set_margin_top(8);
     col.append(&no);
     let local = gtk::Button::builder().css_classes(["secondary-button"]).build();
-    local.set_child(Some(&adw::ButtonContent::builder().icon_name("phone-symbolic").label(t("Use music on this phone")).build()));
+    // (A label that may take two lines: in German at large text one line is wider than the screen.)
+    let inner = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
+    inner.append(&gtk::Image::from_icon_name("phone-symbolic"));
+    inner.append(&gtk::Label::builder().label(t("Use music on this phone")).wrap(true).justify(gtk::Justification::Center).build());
+    local.set_child(Some(&inner));
     col.append(&local);
     col.append(&gtk::Label::builder().label(t("Plays the songs stored on this phone, with favourites, playlists and search, without a Navidrome server. You can add a server later in Settings.")).xalign(0.0).wrap(true).css_classes(["dim-label", "caption"]).build());
 

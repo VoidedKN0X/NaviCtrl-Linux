@@ -341,22 +341,6 @@ pub fn remove_all() {
     remove(&ids);
 }
 
-/// "Forgot PIN?": every download of every account, its files and anything queued.
-pub fn delete_everything() {
-    with(|s| {
-        if let Some((_, _, h)) = s.current.take() {
-            h.abort();
-        }
-        s.index.clear();
-        s.entries.clear();
-        s.clients.clear();
-        s.attempts.clear();
-    });
-    let _ = std::fs::remove_dir_all(root());
-    set_autostart(false);
-    emit(Event::Changed);
-}
-
 /// True when `file` is strictly inside `dir`.
 pub fn is_inside(dir: &Path, file: &Path) -> bool {
     match (dir.canonicalize(), file.canonicalize()) {

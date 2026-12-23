@@ -223,6 +223,8 @@ pub fn device_name() -> String {
 // ---------------------------------------------------------------- the pipeline
 
 fn new_playbin() -> Option<gst::Element> {
+    // Set up with the first song, not before the app's first window (16 ms on the phone).
+    gst::init().ok()?;
     let pb = gst::ElementFactory::make("playbin").name("navictrl-music").build().ok()?;
     // Audio only: no video window, no subtitles.
     let _ = pb.set_property_from_str("flags", "audio+soft-volume");
