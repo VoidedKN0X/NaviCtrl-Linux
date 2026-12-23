@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-23)
+
+"Forgot PIN?" now says exactly what it deletes (every account, the downloads, played music and artwork kept on this phone), asks twice, and takes the app lock off only after everything is deleted, also when the app is stopped halfway. Texts that were cut off at large text in German, French and Dutch now fit, and the player no longer shows "Playing from" when nothing plays.
+
 ## v1.0.12 (2026-12-22)
 
 internet radio. The stations on your server's list are under Playlists › Radio; your phone plays them directly, shows the song the station names, and never sends the station your sign-in.
