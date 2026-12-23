@@ -5,19 +5,46 @@
   <project_license>GPL-3.0-only</project_license>
   <name>NaviCtrl</name>
   <summary>A full music player for your Navidrome server</summary>
+  <summary xml:lang="nl">Een volwaardige muziekspeler voor je Navidrome-server</summary>
+  <summary xml:lang="fr">Un lecteur de musique complet pour votre serveur Navidrome</summary>
+  <summary xml:lang="de">Ein vollwertiger Musikplayer für deinen Navidrome-Server</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>NaviCtrl is a full music player for your self-hosted Navidrome server. It is the Linux version of NaviCtrl for Android, with GStreamer as the player.</p>
+    <p xml:lang="nl">NaviCtrl is een volwaardige muziekspeler voor je zelf gehoste Navidrome-server. Het is de Linux-versie van NaviCtrl voor Android, met GStreamer als speler.</p>
+    <p xml:lang="fr">NaviCtrl est un lecteur de musique complet pour votre serveur Navidrome auto-hébergé. C'est la version Linux de NaviCtrl pour Android, avec GStreamer comme lecteur.</p>
+    <p xml:lang="de">NaviCtrl ist ein vollwertiger Musikplayer für deinen selbst gehosteten Navidrome-Server. Es ist die Linux-Version von NaviCtrl für Android, mit GStreamer als Player.</p>
     <p>Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Songs, favourites, playlists, albums and artists</li>
+      <li xml:lang="nl">Nummers, favorieten, afspeellijsten, albums en artiesten</li>
+      <li xml:lang="fr">Titres, favoris, playlists, albums et artistes</li>
+      <li xml:lang="de">Titel, Favoriten, Playlists, Alben und Künstler</li>
       <li>Background playback with gapless playback and lyrics</li>
+      <li xml:lang="nl">Speelt door op de achtergrond, zonder pauzes tussen nummers, met songteksten</li>
+      <li xml:lang="fr">Lecture en arrière-plan, sans blanc entre les titres, avec paroles</li>
+      <li xml:lang="de">Wiedergabe im Hintergrund, ohne Pausen zwischen Titeln, mit Liedtexten</li>
       <li>Equalizer and parametric equalizer</li>
+      <li xml:lang="nl">Equalizer en parametrische equalizer</li>
+      <li xml:lang="fr">Égaliseur et égaliseur paramétrique</li>
+      <li xml:lang="de">Equalizer und parametrischer Equalizer</li>
       <li>Downloads for listening offline</li>
+      <li xml:lang="nl">Downloads om offline te luisteren</li>
+      <li xml:lang="fr">Téléchargements pour écouter hors ligne</li>
+      <li xml:lang="de">Downloads zum Hören ohne Verbindung</li>
       <li>Play queue sync between devices and scrobbling</li>
+      <li xml:lang="nl">Wachtrij gelijk op al je apparaten, en scrobbelen</li>
+      <li xml:lang="fr">File de lecture synchronisée entre appareils, et scrobbling</li>
+      <li xml:lang="de">Warteschlange auf allen Geräten gleich, und Scrobbling</li>
       <li>Several servers and accounts, and app lock</li>
+      <li xml:lang="nl">Meerdere servers en accounts, en app-vergrendeling</li>
+      <li xml:lang="fr">Plusieurs serveurs et comptes, et verrouillage de l'app</li>
+      <li xml:lang="de">Mehrere Server und Konten sowie App-Sperre</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.NaviCtrl.desktop</launchable>

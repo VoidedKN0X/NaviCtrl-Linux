@@ -9,6 +9,7 @@ pub mod near;
 pub mod list;
 pub mod lock;
 pub mod playlists;
+pub mod pull;
 pub mod rows;
 pub mod search;
 pub mod settings;

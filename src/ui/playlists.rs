@@ -114,11 +114,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
                         rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
                         let list = RowList::new(&w, rows, vec![], SongCtx::default(), None);
                         if let Some(r) = me.borrow().clone() {
-                            list.scroller.connect_edge_overshot(move |_, pos| {
-                                if pos == gtk::PositionType::Top {
-                                    r(true);
-                                }
-                            });
+                            crate::ui::pull::on_pull(&list.scroller, move || r(true));
                         }
                         list.scroller.clone().upcast()
                     }

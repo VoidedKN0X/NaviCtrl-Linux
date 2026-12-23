@@ -235,11 +235,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
                         let view = with_bubble(&list, total, sort);
                         // Pull down at the top to refresh.
                         if let Some(rb) = rebuild.clone() {
-                            list.scroller.connect_edge_overshot(move |_, pos| {
-                                if pos == gtk::PositionType::Top {
-                                    rb();
-                                }
-                            });
+                            crate::ui::pull::on_pull(&list.scroller, move || rb());
                         }
                         stack.add_named(&view, Some("content"));
                         stack.set_visible_child_name("content");

@@ -2,7 +2,13 @@
 Type=Application
 Name=NaviCtrl
 GenericName=Music player
+GenericName[nl]=Muziekspeler
+GenericName[fr]=Lecteur de musique
+GenericName[de]=Musikplayer
 Comment=A full music player for your Navidrome server
+Comment[nl]=Een volwaardige muziekspeler voor je Navidrome-server
+Comment[fr]=Un lecteur de musique complet pour votre serveur Navidrome
+Comment[de]=Ein vollwertiger Musikplayer für deinen Navidrome-Server
 Exec=navictrl
 Icon=com.vknxworks.NaviCtrl
 Terminal=false
