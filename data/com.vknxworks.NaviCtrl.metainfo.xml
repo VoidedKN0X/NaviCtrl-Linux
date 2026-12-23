@@ -88,6 +88,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-23">
+      <description>
+        <p>Pull down to refresh now also works on a list that is shorter than the screen, such as a few playlists. While NaviCtrl is locked, its PIN page no longer wakes the phone twice a second.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" now says exactly what it deletes (every account, the downloads, played music and artwork kept on this phone), asks twice, and takes the app lock off only after everything is deleted, also when the app is stopped halfway. Texts that were cut off at large text in German, French and Dutch now fit, and the player no longer shows "Playing from" when nothing plays.</p>
