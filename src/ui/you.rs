@@ -18,8 +18,8 @@ use crate::ui::window::Window;
 use crate::ui::{fmt, widgets};
 
 const SPONSOR_URL: &str = "https://github.com/sponsors/VoidedKN0X";
-const REPO_URL: &str = "https://github.com/VoidedKN0X/NaviCtrl";
-const ISSUES_URL: &str = "https://github.com/VoidedKN0X/NaviCtrl/issues";
+const REPO_URL: &str = "https://github.com/VoidedKN0X/NaviCtrl-Linux";
+const ISSUES_URL: &str = "https://github.com/VoidedKN0X/NaviCtrl-Linux/issues";
 const LICENCE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 
 fn initials_square(name: &str) -> gtk::Widget {
@@ -152,7 +152,7 @@ pub fn open(win: &Window) {
     let w = win.clone();
     about.add(&widgets::nav_row(t("Report a bug"), Some(t("Found a problem or have an idea? Open an issue on GitHub")), Some("dialog-warning-symbolic"), move || widgets::open_url(&w, ISSUES_URL)));
     let w = win.clone();
-    about.add(&widgets::nav_row(t("Source code"), Some(t("github.com/VoidedKN0X/NaviCtrl")), Some("text-x-generic-symbolic"), move || widgets::open_url(&w, REPO_URL)));
+    about.add(&widgets::nav_row(t("Source code"), Some(t("github.com/VoidedKN0X/NaviCtrl-Linux")), Some("text-x-generic-symbolic"), move || widgets::open_url(&w, REPO_URL)));
     let w = win.clone();
     about.add(&widgets::nav_row(t("Licence"), Some(t("GNU General Public License v3.0")), Some("x-office-document-symbolic"), move || widgets::open_url(&w, LICENCE_URL)));
     body.append(&about.root);

@@ -387,6 +387,12 @@ pub fn seal_unsealed() {
     });
 }
 
+/// Whether a saved password (as it is on disk) can still only be read with the lock's key.
+pub fn needs_lock() -> bool {
+    let saved: Stored = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    saved.accounts.iter().any(|a| lock::needs_key(&keys::decrypt_secret(&a.password_enc)))
+}
+
 /// The lock was turned on (`seal`) or is being turned off: every password re-encrypted.
 pub fn reencrypt(seal: bool) {
     let updated: Vec<Account> = list()

@@ -79,7 +79,11 @@ pub fn finish() {
     keys::delete(keys::CREDENTIALS);
     crate::data::downloads::set_autostart(false);
     test_kill("erased");
-    lock::disable();
+    // (Without an answer from the keyring the lock stays on; the next start goes on here.)
+    if !lock::disable() {
+        FAILED.store(true, Ordering::SeqCst);
+        return;
+    }
     test_kill("unlocked");
     let _ = std::fs::remove_file(dir().join(MARKER));
     sync_dir(&dir());

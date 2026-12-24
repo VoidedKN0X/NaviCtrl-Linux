@@ -398,7 +398,7 @@
 "by artist, Z to A": "nach Künstler, Z bis A",
 "by {a0}": "von {a0}",
 "certificate problem": "Zertifikatsproblem",
-"github.com/VoidedKN0X/NaviCtrl": "github.com/VoidedKN0X/NaviCtrl",
+"github.com/VoidedKN0X/NaviCtrl-Linux": "github.com/VoidedKN0X/NaviCtrl-Linux",
 "newest added first": "zuletzt hinzugefügte zuerst",
 "oldest added first": "zuerst hinzugefügte zuerst",
 "{a0}  ·  Not encrypted (HTTP)": "{a0}  ·  Nicht verschlüsselt (HTTP)",
@@ -452,5 +452,8 @@
 "Delete and reset?": "Löschen und zurücksetzen?",
 "This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Handy fragt vielleicht zuerst nach seinem Passwort.",
 "Delete and reset": "Zurücksetzen",
-"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal."
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut."
 }
