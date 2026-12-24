@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-24)
+
+Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, NaviCtrl could come back locked with no PIN that opened it, and you had to sign in again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open NaviCtrl again. Source code and Report a bug now open this app's own page.
+
 ## v1.0.14 (2026-12-24)
 
 Pull down to refresh now also works on a list that is shorter than the screen, such as a few playlists. While NaviCtrl is locked, its PIN page no longer wakes the phone twice a second.

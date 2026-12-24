@@ -88,6 +88,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-24">
+      <description>
+        <p>Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, NaviCtrl could come back locked with no PIN that opened it, and you had to sign in again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open NaviCtrl again. Source code and Report a bug now open this app's own page.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-23">
       <description>
         <p>Pull down to refresh now also works on a list that is shorter than the screen, such as a few playlists. While NaviCtrl is locked, its PIN page no longer wakes the phone twice a second.</p>
