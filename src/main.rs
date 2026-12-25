@@ -17,6 +17,7 @@ macro_rules! hook {
 mod api;
 mod nethost;
 mod data;
+mod direct;
 mod haptic;
 mod i18n;
 mod intact;
@@ -110,6 +111,8 @@ fn private_folders() {
 }
 
 fn main() -> gtk::glib::ExitCode {
+    // First of all: nothing else runs yet.
+    direct::keep();
     private_folders();
     tracing_subscriber::fmt()
         // Quiet by default: warnings and errors only (RUST_LOG=navictrl=debug for more).

@@ -242,6 +242,7 @@ fn new_playbin() -> Option<gst::Element> {
     }
     pb.connect("source-setup", false, |args| {
         let src = args[1].get::<gst::Element>().ok()?;
+        crate::direct::source(&src);
         if src.find_property("user-agent").is_some() {
             src.set_property("user-agent", format!("NaviCtrl/{} (Linux)", crate::api::VERSION));
         }
