@@ -99,6 +99,7 @@ pub fn on_long_press(w: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     lp.set_propagation_phase(gtk::PropagationPhase::Capture);
     let f2 = f.clone();
     lp.connect_pressed(move |g, _, _| {
+        crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
         g.set_state(gtk::EventSequenceState::Claimed);
         f2();
     });

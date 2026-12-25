@@ -10,6 +10,7 @@ use crate::ui::window::Window;
 /// Shows `text` in a bubble at the top. It never changes anything.
 pub fn fire(text: &str) {
     let Some(win) = Window::current() else { return };
+    crate::haptic(crate::haptic::FIRM);
     let bubble = gtk::Label::builder().label(text).css_classes(["egg"]).halign(gtk::Align::Center).valign(gtk::Align::Start).margin_top(18).margin_start(24).margin_end(24).wrap(true).justify(gtk::Justification::Center).can_target(false).build();
     win.overlay().add_overlay(&bubble);
     let start = glib::monotonic_time();

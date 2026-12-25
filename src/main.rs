@@ -17,6 +17,7 @@ macro_rules! hook {
 mod api;
 mod nethost;
 mod data;
+mod haptic;
 mod i18n;
 mod intact;
 mod music;
@@ -66,13 +67,8 @@ pub fn exe_path() -> String {
 }
 
 /// A light tick through feedbackd, like Android's haptic feedback (tab changes, switches).
-pub fn haptic(event: &str) {
-    let event = event.to_string();
-    gio::bus_get(gio::BusType::Session, gio::Cancellable::NONE, move |bus| {
-        let Ok(bus) = bus else { return };
-        let hints = gtk::glib::VariantDict::new(None).end();
-        bus.call(Some("org.sigxcpu.Feedback"), "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", "TriggerFeedback", Some(&(app_id(), event.as_str(), hints, -1i32).to_variant()), None, gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
-    });
+pub fn haptic(event: &'static str) {
+    crate::haptic::haptic(app_id(), event);
 }
 
 pub fn set_foreground(on: bool) {

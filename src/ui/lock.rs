@@ -108,7 +108,7 @@ fn pad(title: &str) -> Rc<Pad> {
     root.append(&dots);
     let keys = gtk::Grid::builder().row_spacing(10).column_spacing(14).halign(gtk::Align::Center).build();
     root.append(&keys);
-    let confirm = gtk::Button::builder().label(t("OK")).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).visible(false).build();
+    let confirm = gtk::Button::builder().label(t("OK")).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).sensitive(false).opacity(0.0).build();
     let bottom = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).halign(gtk::Align::Center).build();
     root.append(&confirm);
     root.append(&bottom);
@@ -138,6 +138,12 @@ impl Pad {
             self.room.add_child(&l);
         }
     }
+    /// The button below the digits; its room stays while it is hidden, for the same reason.
+    fn show_confirm(&self, on: bool) {
+        self.confirm.set_sensitive(on);
+        self.confirm.set_opacity(if on { 1.0 } else { 0.0 });
+        self.confirm.update_state(&[gtk::accessible::State::Hidden(!on)]);
+    }
     fn set_message(&self, text: &str, error: bool) {
         self.message.set_label(text);
         if error { self.message.add_css_class("error-text") } else { self.message.remove_css_class("error-text") }
@@ -157,11 +163,8 @@ impl Pad {
             }
             glib::ControlFlow::Continue
         });
-        // A short buzz through feedbackd, as Android's haptic feedback.
-        if let Ok(p) = gio::DBusProxy::for_bus_sync(gio::BusType::Session, gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gio::Cancellable::NONE) {
-            let hints = glib::VariantDict::new(None).end();
-            p.call("TriggerFeedback", Some(&(crate::APP_ID, "button-pressed", hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
-        }
+        // A wrong or refused PIN, as Android's haptic feedback.
+        crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
     }
     /// Wires the digit keys: `changed` after every change.
     fn keypad(self: &Rc<Self>, changed: impl Fn() + 'static) {
@@ -184,6 +187,7 @@ impl Pad {
                         p.pop();
                     } else if p.len() < lock::PIN_MAX {
                         p.push_str(&k);
+                        crate::haptic::haptic(crate::app_id(), crate::haptic::TOUCH);
                     }
                 }
                 changed();
@@ -386,7 +390,7 @@ pub fn lock_screen(win: &Window) {
             if n > 0 {
                 p2.set_message(&normal(), false);
             }
-            p2.confirm.set_visible(n >= lock::PIN_MIN && n != lock::pin_length());
+            p2.show_confirm(n >= lock::PIN_MIN && n != lock::pin_length());
             if n == lock::pin_length() {
                 submit();
             }
@@ -534,7 +538,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             p.set_message(text, true);
             p.pin.borrow_mut().clear();
             p.show_dots(0);
-            p.confirm.set_visible(false);
+            p.show_confirm(false);
             p.shake();
         })
     };
@@ -563,7 +567,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         }
                         p.pin.borrow_mut().clear();
                         p.show_dots(0);
-                        p.confirm.set_visible(false);
+                        p.show_confirm(false);
                         if req == Request::Disable {
                             // Sign-ins go back to keyring-only encryption, then every lock key is forgotten.
                             // Without the keyring the logins can't be read, and the lock's keys can't go: then nothing changes.
@@ -600,7 +604,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     first.replace(pin);
                     p.pin.borrow_mut().clear();
                     p.show_dots(0);
-                    p.confirm.set_visible(false);
+                    p.show_confirm(false);
                     step.set(2);
                     p.set_message(&message(), false);
                 }
@@ -641,7 +645,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             if n > 0 {
                 p2.set_message(&msg(), false);
             }
-            p2.confirm.set_visible(n >= lock::PIN_MIN);
+            p2.show_confirm(n >= lock::PIN_MIN);
             p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req == Request::Disable) { t("Done") } else { t("Next") });
         });
     }
