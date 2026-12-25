@@ -56,7 +56,7 @@ pub struct Session {
     pub client: Client,
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct Stored {
     accounts: Vec<Account>,
@@ -81,7 +81,7 @@ thread_local! {
     static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn()>)>> = const { RefCell::new(Vec::new()) };
 }
 
-fn path() -> std::path::PathBuf {
+pub fn path() -> std::path::PathBuf {
     crate::data::prefs::dir().join("accounts.json")
 }
 
@@ -89,23 +89,20 @@ fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
     let mut g = STATE.lock().unwrap_or_else(|e| e.into_inner());
     let s = g.get_or_insert_with(State::default);
     if !s.loaded {
-        s.stored = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        s.stored = crate::intact::load(&path());
+        // (Of a damaged row there may be too little left to be an account.)
+        s.stored.accounts.retain(|a| !a.username.is_empty() && !a.server_url.is_empty());
         s.loaded = true;
     }
     f(s)
 }
 
-fn persist(st: &Stored) {
-    let p = path();
-    if let Some(d) = p.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    if let Ok(j) = serde_json::to_vec_pretty(st) {
-        let tmp = p.with_extension("json.tmp");
-        if std::fs::write(&tmp, j).is_ok() {
-            let _ = std::fs::rename(&tmp, &p);
-        }
-    }
+fn persist_to(path: &std::path::Path, st: &Stored) -> bool {
+    serde_json::to_vec_pretty(st).is_ok_and(|j| crate::intact::write(path, &j).is_ok())
+}
+
+fn persist(st: &Stored) -> bool {
+    persist_to(&path(), st)
 }
 
 pub fn set_media_busy(f: fn() -> bool) {
@@ -313,20 +310,38 @@ pub fn switch_to(key: &str) {
     }
 }
 
+/// The list without the account `key`, only when that gets on disk; else false, and `st` is as it was.
+/// `in_use`: the account in use; when that is the one that goes, the first that is left comes after it.
+fn take_out(path: &std::path::Path, st: &mut Stored, key: &str, in_use: Option<&str>) -> bool {
+    let mut next = st.clone();
+    next.accounts.retain(|a| a.key() != key);
+    next.active = if in_use == Some(key) { next.accounts.first().map(|a| a.key()) } else { in_use.map(str::to_string) };
+    // (The last one takes what was kept of a damaged list along.)
+    if next.accounts.is_empty() && !super::kept_copies::delete(path) {
+        return false;
+    }
+    let ok = persist_to(path, &next);
+    if ok {
+        *st = next;
+    }
+    ok
+}
+
 /// Forgets the account `key` and what was kept for it apart from downloads: its songs in the
-/// playback cache, artwork, lyrics and its saved queue.
-pub fn sign_out(key: &str) {
-    let next = with(|s| {
-        s.stored.accounts.retain(|a| a.key() != key);
-        let was_active = s.active.as_ref().is_some_and(|x| x.account.key() == key);
-        let next = if was_active { s.stored.accounts.first().cloned() } else { s.active.as_ref().map(|x| x.account.clone()) };
-        s.stored.active = next.as_ref().map(|a| a.key());
-        persist(&s.stored);
-        if was_active {
+/// playback cache, artwork, lyrics and its saved queue. False: it isn't on disk (full), so nothing
+/// changed and the account is still signed in.
+pub fn sign_out(key: &str) -> bool {
+    let gone = with(|s| {
+        let in_use = s.active.as_ref().map(|x| x.account.key());
+        if !take_out(&path(), &mut s.stored, key, in_use.as_deref()) {
+            return None;
+        }
+        if in_use.as_deref() == Some(key) {
             s.active = None;
         }
-        next
+        Some(s.stored.accounts.iter().find(|a| Some(a.key()) == s.stored.active).cloned())
     });
+    let Some(next) = gone else { return false };
     if let Some(n) = next {
         if active().is_none() {
             activate(&n, None);
@@ -336,6 +351,7 @@ pub fn sign_out(key: &str) {
     crate::music::forget_saved_queue(key);
     crate::api::lyrics::forget_account(key);
     crate::ui::images::clear_cache();
+    true
 }
 
 pub fn update_admin_flag(is_admin: bool) {
@@ -389,25 +405,25 @@ pub fn seal_unsealed() {
 
 /// Whether a saved password (as it is on disk) can still only be read with the lock's key.
 pub fn needs_lock() -> bool {
-    let saved: Stored = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let saved: Stored = crate::intact::load(&path());
     saved.accounts.iter().any(|a| lock::needs_key(&keys::decrypt_secret(&a.password_enc)))
+}
+
+/// The passwords encrypted anew, only for what is still there: an account you signed out of meanwhile stays gone,
+/// and one you signed in to anew keeps its new password.
+fn put_again(st: &mut Stored, updated: Vec<(Account, String)>) {
+    for (was, e) in updated {
+        if let Some(a) = st.accounts.iter_mut().find(|a| a.key() == was.key() && a.password_enc == was.password_enc) {
+            a.password_enc = e;
+        }
+    }
 }
 
 /// The lock was turned on (`seal`) or is being turned off: every password re-encrypted.
 pub fn reencrypt(seal: bool) {
-    let updated: Vec<Account> = list()
-        .into_iter()
-        .map(|mut a| {
-            if let Some(pw) = password_of(&a) {
-                if let Ok(e) = store_password(&pw, seal) {
-                    a.password_enc = e;
-                }
-            }
-            a
-        })
-        .collect();
+    let updated: Vec<(Account, String)> = list().into_iter().filter_map(|a| store_password(&password_of(&a)?, seal).ok().map(|e| (a, e))).collect();
     with(|s| {
-        s.stored.accounts = updated;
+        put_again(&mut s.stored, updated);
         persist(&s.stored);
         if let Some(cur) = s.active.as_mut() {
             if let Some(a) = s.stored.accounts.iter().find(|a| a.key() == cur.account.key()) {
@@ -441,5 +457,50 @@ pub fn on_unlocked() {
     seal_unsealed();
     if active().is_none() {
         activate_saved();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn signed_out_meanwhile_stays_gone() {
+        let account = |u: &str, enc: &str| Account { username: u.into(), server_url: "https://example.org".into(), password_enc: enc.into(), ..Default::default() };
+        // Encrypted anew: alice, bob and carol; meanwhile bob signed out and carol signed in with another password.
+        let updated = ["alice", "bob", "carol"].map(|u| (account(u, "old"), "new".to_string())).to_vec();
+        let mut st = Stored { accounts: vec![account("alice", "old"), account("carol", "other")], ..Default::default() };
+        put_again(&mut st, updated);
+        let left: Vec<_> = st.accounts.iter().map(|a| (a.username.as_str(), a.password_enc.as_str())).collect();
+        assert_eq!(left, [("alice", "new"), ("carol", "other")]);
+    }
+
+    /// (The build machine is root, whom a folder without write permission doesn't stop: only this thread isn't.)
+    #[test]
+    fn an_account_that_can_not_be_removed_stays() {
+        use std::os::unix::fs::PermissionsExt;
+        unsafe extern "C" {
+            fn setfsuid(uid: u32) -> i32;
+        }
+        unsafe { setfsuid(65534) };
+        let d = std::env::temp_dir().join(format!("navictrl-accounts-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let p = d.join("accounts.json");
+        let account = |u: &str| Account { username: u.into(), server_url: "https://example.org".into(), ..Default::default() };
+        let mut st = Stored { accounts: vec![account("alice"), account("bob")], ..Default::default() };
+        let alice = st.accounts[0].key();
+        st.active = Some(alice.clone());
+        assert!(persist_to(&p, &st));
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o500)).unwrap();
+        assert!(std::fs::write(d.join("x"), "x").is_err(), "nothing can be written here");
+        let on_disk = || crate::intact::load::<Stored>(&p);
+        assert!(!take_out(&p, &mut st, &alice, Some(&alice)));
+        assert_eq!((st.accounts.len(), on_disk().accounts.len()), (2, 2), "here and on disk");
+        assert_eq!(st.active.as_ref(), Some(&alice));
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(take_out(&p, &mut st, &alice, Some(&alice)));
+        assert_eq!((st.accounts.len(), on_disk().accounts.len()), (1, 1));
+        assert_eq!(on_disk().active, Some(st.accounts[0].key()), "the next account is in use");
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

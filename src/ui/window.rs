@@ -150,7 +150,7 @@ impl Window {
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
         // too low for its lines, and the first and last line are cut off.
-        let chars = (34.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
+        let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
         let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
@@ -263,6 +263,19 @@ impl Window {
             None => self.0.nav.replace(&[crate::ui::signin::page(self, false)]),
         }
         crate::data::accounts::changed();
+        // The lists are read in the background; then it is known what couldn't be read.
+        let w = self.clone();
+        crate::rt::spawn_local(async move {
+            while !crate::data::downloads::loaded() {
+                gtk::glib::timeout_future(std::time::Duration::from_millis(500)).await;
+            }
+            let _ = gtk::gio::spawn_blocking(crate::api::local::unreadable).await;
+            // (Not under the lock: it is told after unlocking.)
+            if crate::data::lock::enabled() && !crate::data::lock::is_open() {
+                return;
+            }
+            tell_unreadable(w.widget());
+        });
     }
 }
 
@@ -278,4 +291,19 @@ thread_local! {
 /// The mini player came on screen or left it (messages keep clear of it).
 pub fn mini_shown(on: bool) {
     MINI_SHOWN.with(|m| m.set(on));
+}
+
+/// Says once what of the app's own files couldn't be read.
+pub fn tell_unreadable(win: &impl IsA<gtk::Widget>) {
+    // Behind the app lock the note stays where it is: unlocking calls this again.
+    if win.as_ref().downcast_ref::<adw::ApplicationWindow>().is_some_and(crate::ui::cover::shown) {
+        return;
+    }
+    crate::ui::unreadable::tell(win, &[
+        (crate::data::accounts::path(), crate::i18n::t("Accounts: some may be missing. Sign in again.")),
+        (crate::data::downloads::index(), crate::i18n::t("Downloads: some songs may be missing from the list. Download them again.")),
+        (crate::api::local::state_file(), crate::i18n::t("Music on this phone: some favourites, ratings, play counts or playlists may be missing.")),
+        (crate::data::prefs::path(), crate::i18n::t("Settings: some are back to what they were at the start. Check them.")),
+        (crate::data::lock::lost_file(), crate::i18n::t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again, and sign in again where the app asks for it.")),
+    ]);
 }

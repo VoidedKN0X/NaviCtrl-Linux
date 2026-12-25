@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+pub mod unreadable;
 pub mod detail;
 pub mod egg;
 pub mod favourites;

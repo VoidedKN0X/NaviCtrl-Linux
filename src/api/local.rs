@@ -273,7 +273,7 @@ struct Store {
 
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
 
-fn state_file() -> PathBuf {
+pub fn state_file() -> PathBuf {
     crate::data::prefs::data_dir().join("local_library.json")
 }
 
@@ -288,7 +288,7 @@ fn load(s: &mut Store) -> State {
         return st.clone();
     }
     let st = match s.file.read() {
-        Read::Ok(b) => serde_json::from_slice(&b).unwrap_or_default(),
+        Read::Ok(b) => s.file.parse(&b),
         _ => State::default(),
     };
     s.state = Some(st.clone());
@@ -328,6 +328,26 @@ pub fn reload_state() {
         s.state = None;
         load(s);
     });
+}
+
+/// The keyring didn't answer when this file was read or written: once more. True: it still doesn't.
+pub fn again() -> bool {
+    with_store(|s| {
+        if s.file.silent {
+            s.state = None;
+            load(s);
+        } else if s.file.unsaved()
+            && let Some(Ok(j)) = s.state.as_ref().map(serde_json::to_vec)
+        {
+            s.file.write(&j);
+        }
+        s.file.silent || s.file.unsaved()
+    })
+}
+
+/// One of the two is so.
+pub fn waits() -> bool {
+    with_store(|s| s.file.silent || s.file.unsaved())
 }
 
 /// "Start empty": the file that can't be opened is kept aside, the library starts without its extras.

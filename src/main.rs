@@ -18,6 +18,7 @@ mod api;
 mod nethost;
 mod data;
 mod i18n;
+mod intact;
 mod music;
 mod rt;
 mod theme;
@@ -120,16 +121,15 @@ fn main() -> gtk::glib::ExitCode {
         .init();
     data::guard::harden_process();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // "Forgot PIN?": what it started is finished before anything shows.
     data::reset::finish();
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                ui::lock::on_foreground();
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     gio::resources_register_include!("navictrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();

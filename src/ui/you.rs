@@ -173,7 +173,10 @@ fn sign_out(win: &Window, acc: &accounts::Account) {
     let (w, key) = (win.clone(), acc.key());
     widgets::confirm(win, &f("Sign out of {a0}?", &[("a0", &acc.server_name())]), Some(t("Downloads for this account stay on the phone until you remove them.")), t("Sign out"), true, move || {
         crate::music::reset();
-        accounts::sign_out(&key);
+        if !accounts::sign_out(&key) {
+            w.toast(t("Still signed in: this couldn't be saved. Is this phone's storage full?"));
+            return;
+        }
         w.show_main();
     });
 }
@@ -207,7 +210,10 @@ pub fn accounts_page(win: &Window) {
                 if was_active {
                     crate::music::reset();
                 }
-                accounts::sign_out(&key);
+                if !accounts::sign_out(&key) {
+                    w2.toast(t("Still signed in: this couldn't be saved. Is this phone's storage full?"));
+                    return;
+                }
                 w2.show_main();
             });
         });

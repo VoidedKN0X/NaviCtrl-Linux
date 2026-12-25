@@ -24,7 +24,7 @@ use crate::api::Client;
 use crate::api::models::Song;
 use crate::data::network::{self, Net};
 use crate::data::sealed::{Read, Sealed};
-use crate::data::{accounts, lock, prefs};
+use crate::data::{accounts, keys, lock, prefs};
 use crate::i18n::{f, t};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -105,10 +105,11 @@ fn save_index(s: &State) {
 fn load(s: &mut State) {
     match s.index.read() {
         Read::Ok(b) => {
-            let saved: Vec<Entry> = serde_json::from_slice(&b).unwrap_or_default();
+            let saved: Vec<Entry> = s.index.parse(&b);
             // Anything interrupted mid-download is queued again.
             s.entries = saved
                 .into_iter()
+                .filter(|e| !e.song.id.is_empty())
                 .map(|mut e| {
                     if e.status == Status::Running {
                         e.status = Status::Queued;
@@ -149,7 +150,15 @@ pub fn start() {
         }
     });
     crate::rt::rt().spawn(async {
-        tokio::task::spawn_blocking(|| with(load)).await.ok();
+        tokio::task::spawn_blocking(|| {
+            // (Asked first, so that nobody waits for the list as long as for the keyring.)
+            if index().exists() {
+                let _ = keys::find(keys::DATA, false);
+            }
+            with(load);
+        })
+        .await
+        .ok();
         emit(Event::Changed);
         worker().await;
     });
@@ -205,6 +214,36 @@ pub fn for_active() -> Vec<Entry> {
 /// The list is encrypted and can't be opened (the key is gone or changed, or the file is damaged).
 pub fn unreadable() -> bool {
     with(|s| s.index.unreadable)
+}
+
+/// Where the list is, and whether it was read already.
+pub fn index() -> PathBuf {
+    prefs::data_dir().join("downloads.json")
+}
+
+pub fn loaded() -> bool {
+    with(|s| s.loaded)
+}
+
+/// What the keyring didn't answer for is read or saved again: this list, and what "Music on this phone" keeps.
+/// True: it still doesn't.
+fn again() -> bool {
+    let waits = || with(|s| s.index.silent || s.index.unsaved());
+    if !waits() && !crate::api::local::waits() {
+        return false;
+    }
+    if keys::find(keys::DATA, false).is_err() {
+        return true;
+    }
+    with(|s| {
+        if s.index.silent {
+            load(s);
+        } else if s.index.unsaved() {
+            save_index(s);
+        }
+    });
+    emit(Event::Changed);
+    crate::api::local::again() | waits()
 }
 
 /// "Try again": reads the list once more.
@@ -423,6 +462,7 @@ async fn worker() {
     let notify = WAKE.get_or_init(tokio::sync::Notify::new);
     let mut was_busy = false;
     loop {
+        let waits = tokio::task::spawn_blocking(again).await.unwrap_or(false);
         let next = with(|s| {
             if !s.loaded || s.index.unreadable {
                 return None;
@@ -460,7 +500,7 @@ async fn worker() {
             with(|s| s.clients.clear());
             emit(Event::Idle);
         }
-        let _ = tokio::time::timeout(Duration::from_secs(if any_queued { 20 } else { 120 }), notify.notified()).await;
+        let _ = tokio::time::timeout(Duration::from_secs(if waits { 5 } else if any_queued { 20 } else { 120 }), notify.notified()).await;
     }
 }
 

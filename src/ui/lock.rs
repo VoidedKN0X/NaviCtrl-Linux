@@ -64,7 +64,11 @@ fn unlocked(win: &Window) {
     crate::data::reset::cancel();
     accounts::on_unlocked();
     cover::hide(win.widget());
+    if lock::take_unsaved() {
+        win.toast(t("Unlocked, but this couldn't be saved. Is this phone's storage full?"));
+    }
     win.unlocked();
+    crate::ui::window::tell_unreadable(win.widget());
 }
 
 // ---------------------------------------------------------------- the PIN pad
@@ -72,6 +76,7 @@ fn unlocked(win: &Window) {
 struct Pad {
     root: gtk::Box,
     message: gtk::Label,
+    room: gtk::Stack,
     dots: gtk::Box,
     pin: Rc<RefCell<String>>,
     confirm: gtk::Button,
@@ -93,7 +98,11 @@ fn pad(title: &str) -> Rc<Pad> {
     root.append(&gtk::Label::builder().label("VKNXWORKS · CTRL").css_classes(["lock-brand"]).build());
     root.append(&gtk::Label::builder().label(title).css_classes(["title-1"]).wrap(true).justify(gtk::Justification::Center).build());
     let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(30).css_classes(["dim-label"]).build();
-    root.append(&message);
+    message.set_valign(gtk::Align::Start);
+    let room = gtk::Stack::new();
+    room.add_child(&message);
+    room.set_visible_child(&message);
+    root.append(&room);
     let dots = gtk::Box::builder().spacing(10).halign(gtk::Align::Center).margin_top(6).margin_bottom(6).build();
     dots.set_size_request(-1, 16);
     root.append(&dots);
@@ -103,7 +112,7 @@ fn pad(title: &str) -> Rc<Pad> {
     let bottom = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).halign(gtk::Align::Center).build();
     root.append(&confirm);
     root.append(&bottom);
-    Rc::new(Pad { root, message, dots, pin: Rc::new(RefCell::new(String::new())), confirm, bottom, keys })
+    Rc::new(Pad { root, message, room, dots, pin: Rc::new(RefCell::new(String::new())), confirm, bottom, keys })
 }
 
 impl Pad {
@@ -118,6 +127,15 @@ impl Pad {
                 d.add_css_class("filled");
             }
             self.dots.append(&d);
+        }
+    }
+    /// Keeps the room of the longest of [texts] above the digits, so the keys stay where they are when the text goes
+    /// or changes. (Only the page of a stack that shows is seen or read aloud; its size is that of the largest.)
+    fn keep_room(&self, texts: &[&str]) {
+        for x in texts {
+            let l = gtk::Label::builder().label(*x).wrap(true).justify(gtk::Justification::Center).max_width_chars(30).accessible_role(gtk::AccessibleRole::Presentation).build();
+            l.update_state(&[gtk::accessible::State::Hidden(true)]);
+            self.room.add_child(&l);
         }
     }
     fn set_message(&self, text: &str, error: bool) {
@@ -248,15 +266,85 @@ fn watch_lockout(p: &Rc<Pad>, normal: Rc<dyn Fn() -> String>) {
     start();
 }
 
+thread_local! {
+    /// The page that waits for the keyring shows; the number tells one from the next.
+    static WAITING: Cell<u32> = const { Cell::new(0) };
+    static LAST: Cell<u32> = const { Cell::new(0) };
+}
+
+/// It can't be read whether there is a lock, and only the keyring knows: nothing of the app until it says so.
+fn waiting(win: &Window) {
+    let page = adw::StatusPage::builder()
+        .icon_name("system-lock-screen-symbolic")
+        .title(t("Waiting for the keyring"))
+        .description(t("It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and NaviCtrl goes on by itself as soon as it answers."))
+        .build();
+    let again = gtk::Button::builder().label(t("Try again")).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).build();
+    page.set_child(Some(&again));
+    let nr = LAST.with(|l| l.replace(l.get() + 1)) + 1;
+    WAITING.with(|w| w.set(nr));
+    again.connect_clicked(move |b| {
+        b.set_sensitive(false);
+        let b = b.clone();
+        rt::spawn_local(async move {
+            crate::data::guard::ask_again();
+            ask_keyring(nr).await;
+            b.set_sensitive(true);
+        });
+    });
+    cover::show(win.widget(), &page);
+    rt::spawn_local(async move {
+        let mut wait = 3;
+        while WAITING.with(|w| w.get()) == nr {
+            glib::timeout_future_seconds(wait).await;
+            wait = (wait * 2).min(15);
+            ask_keyring(nr).await;
+        }
+    });
+}
+
+/// Asks the keyring about the lock, while page [nr] still waits.
+async fn ask_keyring(nr: u32) {
+    if WAITING.with(|w| w.get()) == nr {
+        settled(gio::spawn_blocking(lock::reconcile).await.unwrap_or(false));
+    }
+}
+
+/// The keyring was asked about the lock; [turned_on]: it is on because of what the keyring said.
+pub fn settled(turned_on: bool) {
+    let Some(win) = Window::current() else { return };
+    let win = &win;
+    if !lock::asking() && WAITING.with(|w| w.replace(0)) != 0 {
+        if lock::enabled() {
+            cover::hide(win.widget());
+            lock_screen(win);
+        } else {
+            unlocked(win);
+        }
+    } else if turned_on {
+        on_foreground();
+    }
+    // (The lock's file may have turned out to be damaged only now, and what was found before waited.)
+    crate::ui::window::tell_unreadable(win.widget());
+}
+
 /// The lock screen over the whole app, until the PIN or a fingerprint unlocks it.
 pub fn lock_screen(win: &Window) {
     if cover::shown(win.widget()) {
         return;
     }
+    if lock::asking() {
+        return waiting(win);
+    }
     let p = pad(t("NaviCtrl is locked"));
     let normal: Rc<dyn Fn() -> String> = Rc::new(|| {
         if lock::biometric_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.").into() } else { t("Enter your PIN").into() }
     });
+    // (Not of the one for a key that is gone: no PIN helps then.)
+    p.keep_room(&[&lockout_text(99_999_000), refused(lock::PinResult::Keyring)]);
+    if lock::biometric_enabled() {
+        p.keep_room(&[t("Couldn't unlock with your fingerprint. Use your PIN."), t("Enter your PIN. It's needed after a restart and every 72 hours.")]);
+    }
     p.set_message(&normal(), false);
     if crate::data::reset::failed() {
         p.set_message(t("Not everything could be deleted, so the app lock stays on. Try again."), true);
@@ -432,6 +520,10 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             _ => t("Enter the same PIN again").into(),
         })
     };
+    p.keep_room(&[intro.as_str(), t("Too easy to guess. Try a less obvious PIN."), t("The PINs didn't match. Start again."), t("Couldn't save the PIN. Try again.")]);
+    if step.get() == 0 {
+        p.keep_room(&[&lockout_text(99_999_000), refused(lock::PinResult::Keyring), t("This phone's keyring didn't answer, so the lock is still on. Try again.")]);
+    }
     p.set_message(&message(), false);
     p.show_dots(0);
     let page = adw::NavigationPage::builder().title(title).tag("pin").child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();

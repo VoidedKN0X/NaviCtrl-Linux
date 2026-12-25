@@ -40,5 +40,17 @@
 "This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
 "Delete and reset": "Supprimer et réinitialiser",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
-"Something went wrong": "Une erreur est survenue"
+"Something went wrong": "Une erreur est survenue",
+"Waiting for the keyring": "En attente du trousseau",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and NaviCtrl goes on by itself as soon as it answers.": "Impossible de savoir si le verrouillage de l'appli est activé, car son fichier n'a pas pu être lu. Le trousseau de ce téléphone le sait, et NaviCtrl continue tout seul dès qu'il répond.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Déverrouillé, mais cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Try again": "Réessayer",
+"Something saved couldn't be read": "Quelque chose d'enregistré n'a pas pu être lu",
+"What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again, and sign in again where the app asks for it.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN et reconnectez-vous là où l'appli le demande.",
+"Settings: some are back to what they were at the start. Check them.": "Paramètres : certains sont revenus à leur valeur de départ. Vérifiez-les.",
+"Accounts: some may be missing. Sign in again.": "Comptes : il peut en manquer. Reconnectez-vous.",
+"Downloads: some songs may be missing from the list. Download them again.": "Téléchargements : des morceaux peuvent manquer dans la liste. Téléchargez-les à nouveau.",
+"Music on this phone: some favourites, ratings, play counts or playlists may be missing.": "Musique sur ce téléphone : des favoris, des notes, des nombres d'écoutes ou des playlists peuvent manquer.",
+"Still signed in: this couldn't be saved. Is this phone's storage full?": "Toujours connecté : impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?"
 }

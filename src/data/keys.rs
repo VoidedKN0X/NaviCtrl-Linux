@@ -27,7 +27,13 @@ fn label(kind: &str) -> String {
 /// The keyring item of this app with that kind, through the series' one keyring function. None: the
 /// keyring didn't answer within 15 seconds (a prompt nobody sees, a stuck service) or refused.
 async fn keyring(kind: &str, what: Secret) -> Option<Option<Vec<u8>>> {
-    tokio::time::timeout(std::time::Duration::from_secs(15), super::guard::keyring(crate::app_id(), kind, what)).await.ok()?.ok()
+    keyring_within(WAIT, kind, what).await
+}
+
+const WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
+async fn keyring_within(wait: std::time::Duration, kind: &str, what: Secret) -> Option<Option<Vec<u8>>> {
+    tokio::time::timeout(wait, super::guard::keyring(crate::app_id(), kind, what)).await.ok()?.ok()
 }
 
 /// Runs `fut` to completion from any thread (the GTK main thread or a Tokio worker).
@@ -49,6 +55,11 @@ pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
 
 /// Like [get], but a keyring that didn't answer (Err) isn't the same as one that has no such key (None).
 pub fn find(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
+    find_within(kind, create, WAIT)
+}
+
+/// [find], giving up after `wait` per question (the caller may hold the screen up).
+pub fn find_within(kind: &'static str, create: bool, wait: std::time::Duration) -> Result<Option<[u8; 32]>, ()> {
     // One lookup at a time: two stores loading at once must not each make (and store) a key.
     let _one_at_a_time = GETTING.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(k) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied())) {
@@ -57,7 +68,7 @@ pub fn find(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
     let key = block(async move {
         // A keyring that didn't answer is never taken for "no key yet": making a new key then would
         // replace the one everything on disk is sealed with. Nor is an item that isn't a key of ours.
-        if let Some(s) = keyring(kind, Secret::Get).await.ok_or(())? {
+        if let Some(s) = keyring_within(wait, kind, Secret::Get).await.ok_or(())? {
             let b = base64::engine::general_purpose::STANDARD.decode(&s).map_err(|_| ())?;
             return <[u8; 32]>::try_from(b.as_slice()).map(Some).map_err(|_| ());
         }
@@ -67,7 +78,7 @@ pub fn find(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
         let mut k = [0u8; 32];
         rand::thread_rng().fill_bytes(&mut k);
         let v = base64::engine::general_purpose::STANDARD.encode(k);
-        keyring(kind, Secret::Put { label: label(kind), value: v.into_bytes() }).await.ok_or(())?;
+        keyring_within(wait, kind, Secret::Put { label: label(kind), value: v.into_bytes() }).await.ok_or(())?;
         Ok(Some(k))
     })?;
     if let (Some(key), Ok(mut c)) = (key, CACHE.lock()) {

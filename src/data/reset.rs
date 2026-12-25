@@ -107,7 +107,7 @@ fn empty(dir: &Path, keep: &[&str]) -> bool {
 
 /// The accounts and their sign-in, downloads, played music, artwork, lyrics and the queue. The settings stay.
 fn erase() -> bool {
-    empty(&prefs::dir(), &["lock.json", "settings.json", MARKER]) & empty(&prefs::data_dir(), &[]) & empty(&gtk::glib::user_cache_dir().join("navictrl"), &[])
+    empty(&prefs::dir(), &["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", "settings.json", MARKER]) & empty(&prefs::data_dir(), &[]) & empty(&gtk::glib::user_cache_dir().join("navictrl"), &[])
 }
 
 #[cfg(test)]
