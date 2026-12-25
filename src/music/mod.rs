@@ -329,7 +329,7 @@ fn on_message(msg: &gst::Message) {
             if auto {
                 let prev = with(|m| m.queue.get(m.index).cloned()).flatten();
                 with(|m| {
-                    m.hand.place.follows();
+                    m.hand.follows();
                     if let Some(n) = next_index(m.index, m.queue.len(), m.repeat) {
                         m.index = n;
                     }
