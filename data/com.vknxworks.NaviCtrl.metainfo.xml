@@ -88,6 +88,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.18" date="2026-12-25">
+      <description>
+        <p>With a proxy set on the phone (http_proxy), songs didn't play: the app hands them to the player from an address of its own on the phone, and that was sent to the proxy too. Seen on a phone with 1.0.17 with a proxy that didn't answer; this version played with the same setting. Only the app's own address goes past the proxy, everything else still uses it.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
     <release version="1.0.17" date="2026-12-25">
       <description>
         <p>A sound service that doesn't answer no longer freezes the app. The player is told what to do, and asked where it is, on threads of its own.</p>

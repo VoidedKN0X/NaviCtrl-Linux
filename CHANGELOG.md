@@ -4,6 +4,12 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-25)
+
+With a proxy set on the phone (http_proxy), songs didn't play: the app hands them to the player from an address of its own on the phone, and that was sent to the proxy too. Seen on a phone with 1.0.17 with a proxy that didn't answer; this version played with the same setting. Only the app's own address goes past the proxy, everything else still uses it.
+
+Several jumps in a song shortly after each other now wait for one another, so the player gets one at a time. Tried on a phone: three quick jumps ended at the right place and the song played on, and one song went into the next by itself.
+
 ## v1.0.17 (2026-12-25)
 
 a sound service that doesn't answer no longer freezes the app. The player is told what to do, and asked where it is, on threads of its own.
