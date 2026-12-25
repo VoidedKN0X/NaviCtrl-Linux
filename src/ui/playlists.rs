@@ -42,6 +42,12 @@ fn playlist_row(win: &Window, pl: &Playlist, user: &str) -> gtk::Widget {
     more.connect_clicked(move |_| rows::playlist_sheet(&w, &p2));
     r.append(&more);
     let b = gtk::Button::builder().css_classes(["list-button"]).child(&r).build();
+    // A button takes the tap on its way in, so before the button inside it: its turn comes after.
+    for c in b.observe_controllers().iter::<gtk::glib::Object>().flatten() {
+        if let Ok(g) = c.downcast::<gtk::GestureClick>() {
+            g.set_propagation_phase(gtk::PropagationPhase::Bubble);
+        }
+    }
     let (w, id) = (win.clone(), pl.id.clone());
     b.connect_clicked(move |_| crate::ui::detail::open_playlist(&w, &id));
     let (w, p2) = (win.clone(), pl.clone());

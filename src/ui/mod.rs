@@ -7,6 +7,7 @@ pub mod home;
 pub mod images;
 pub mod near;
 pub mod list;
+pub mod cover;
 pub mod lock;
 pub mod playlists;
 pub mod pull;
