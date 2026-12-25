@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-25)
+
+When a file of NaviCtrl can't be read (settings, servers, downloads, the play queue, the app lock's own file), a copy of it is kept first, NaviCtrl goes on with what could be read and says so once, and the app lock stays on. The lists of downloads and of the play queue are no longer saved unencrypted when the phone's keyring doesn't answer: they are saved later, encrypted. Signing out only counts when it is really saved on the phone; if that isn't possible, NaviCtrl says so. While choosing or entering the app PIN, the keys stay in place when the text above them changes. When a server sends a change on to another address, NaviCtrl no longer takes that for done. Seen on a Fairphone 6 with a made-up server: the update with an app PIN set, damaged settings and lock files, a keyring that doesn't answer, signing out refused while nothing could be saved, turning the app lock on and off with a restart after each, and a downloaded song that starts. Changes sent on to another address were only tried in automatic tests. Not tried: sound, streaming from a server, a real Navidrome server and fingerprint unlock.
+
 ## v1.0.15 (2026-12-24)
 
 Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, NaviCtrl could come back locked with no PIN that opened it, and you had to sign in again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open NaviCtrl again. Source code and Report a bug now open this app's own page.
