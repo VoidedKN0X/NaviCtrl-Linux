@@ -4,6 +4,14 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-25)
+
+a sound service that doesn't answer no longer freezes the app. The player is told what to do, and asked where it is, on threads of its own.
+**Fixed:** without a connection the whole queue ran past in seconds. Now playing stops after three songs in a row that can't be loaded, and stands at the first of them.
+**Fixed:** the PIN keys no longer move when the text above them changes or goes.
+**New:** a short vibration for PIN keys, switches and another tab, and a firmer one for a wrong PIN. It follows the phone's own feedback setting and makes no sound.
+Seen on a Fairphone 6 with a made-up server: streaming, jumping in a song, the next song without a gap, no connection, a sound service that never answers, and an update from 1.0.16 with a PIN and damaged files. Not tried: a real Navidrome server, listening to the sound, pausing while streaming, and feeling the vibrations.
+
 ## v1.0.16 (2026-12-25)
 
 When a file of NaviCtrl can't be read (settings, servers, downloads, the play queue, the app lock's own file), a copy of it is kept first, NaviCtrl goes on with what could be read and says so once, and the app lock stays on. The lists of downloads and of the play queue are no longer saved unencrypted when the phone's keyring doesn't answer: they are saved later, encrypted. Signing out only counts when it is really saved on the phone; if that isn't possible, NaviCtrl says so. While choosing or entering the app PIN, the keys stay in place when the text above them changes. When a server sends a change on to another address, NaviCtrl no longer takes that for done. Seen on a Fairphone 6 with a made-up server: the update with an app PIN set, damaged settings and lock files, a keyring that doesn't answer, signing out refused while nothing could be saved, turning the app lock on and off with a restart after each, and a downloaded song that starts. Changes sent on to another address were only tried in automatic tests. Not tried: sound, streaming from a server, a real Navidrome server and fingerprint unlock.
