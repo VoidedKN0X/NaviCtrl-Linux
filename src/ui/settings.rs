@@ -249,7 +249,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> Group {
         );
         let w = win.clone();
         let fp2 = fp.clone();
-        // Turning it on needs a fingerprint match first.
+        // Turning it on needs the PIN first, then a fingerprint match.
         fp.connect_active_notify(move |r| {
             if r.is_active() == lock::biometric_enabled() {
                 return;
@@ -266,13 +266,25 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> Group {
                     fp2.set_active(false);
                     return;
                 }
-                w.toast(t("Confirm your fingerprint"));
-                if !(crate::ui::lock::verify_fingerprint().await && lock::enable_biometric(&fingers.unwrap_or_default())) {
-                    w.toast(t("Couldn't set up fingerprint unlock"));
-                    fp2.set_active(false);
-                }
+                let w2 = w.clone();
+                crate::ui::lock::pin_request(&w, Request::Fingerprint, move || {
+                    let (w, at) = (w2.clone(), lock::locks());
+                    w.toast(t("Confirm your fingerprint"));
+                    rt::spawn_local(async move {
+                        let ok = crate::ui::lock::verify_fingerprint_since(at).await && lock::enable_biometric(&crate::ui::lock::fingers().await.unwrap_or_default());
+                        if !ok && lock::locks() == at {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
+                        // (Settings was built again when the PIN page closed: this once more, with the switch as it is.)
+                        if let Some(p) = w.nav().visible_page() {
+                            p.emit_by_name::<()>("showing", &[]);
+                        }
+                    });
+                });
             });
         });
+        // Left without the PIN: the switch shows the real state again.
+        fp.connect_map(|r| r.set_active(lock::biometric_enabled()));
         g.add(&fp);
         g.add(&widgets::choice_row(win, t("Lock again"), Some("preferences-system-time-symbolic"), lock_timeouts(), s.lock_timeout.clone(), |v| {
             prefs::update(|p| p.lock_timeout = v);
