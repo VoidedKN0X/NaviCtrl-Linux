@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-26)
+
+A link or a call from another app now waits for your PIN while NaviCtrl is locked: nothing opens and no music starts before that, and only the last one counts. No call from outside can bring up the page that sets or changes the PIN. NaviCtrl now says so when a setting can't be saved, for example because the phone's storage is full. Turning on fingerprint unlock asks for your PIN first, and the page that asks for the PIN in Settings has a back button. Tried on the phone with a made-up music server and without sound: opening pages and playing songs from outside while locked, a setting that couldn't be saved, and the update from 1.0.18 with a PIN. The fingerprint part was tried with a stand-in reader, not with a real finger.
+
 ## v1.0.18 (2026-12-25)
 
 With a proxy set on the phone (http_proxy), songs didn't play: the app hands them to the player from an address of its own on the phone, and that was sent to the proxy too. Seen on a phone with 1.0.17 with a proxy that didn't answer; this version played with the same setting. Only the app's own address goes past the proxy, everything else still uses it.
