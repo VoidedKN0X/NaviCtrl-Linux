@@ -275,6 +275,15 @@ impl Window {
                 return;
             }
             tell_unreadable(w.widget());
+            let me = w.clone();
+            crate::saved::on_failure(move || {
+                let now = me.widget().is_visible() && !(crate::data::lock::enabled() && !crate::data::lock::is_open());
+                if now {
+                    me.toast(crate::i18n::t("This couldn't be saved. Is this phone's storage full?"));
+                }
+                now
+            });
+            crate::saved::later();
         });
     }
 }

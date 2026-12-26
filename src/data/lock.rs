@@ -217,7 +217,8 @@ pub fn too_easy(pin: &str) -> bool {
 /// Turns the lock on with `pin`, making a new vault key. The vault is open afterwards. Slow (PBKDF2).
 pub fn set_up(pin: &str) -> bool {
     guard::ask_again();
-    if !valid_pin(pin) {
+    // Never over a lock that's on: that would replace its PIN without asking for it.
+    if !valid_pin(pin) || enabled() {
         return false;
     }
     close();

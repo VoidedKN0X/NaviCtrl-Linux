@@ -52,5 +52,6 @@
 "Accounts: some may be missing. Sign in again.": "Comptes : il peut en manquer. Reconnectez-vous.",
 "Downloads: some songs may be missing from the list. Download them again.": "Téléchargements : des morceaux peuvent manquer dans la liste. Téléchargez-les à nouveau.",
 "Music on this phone: some favourites, ratings, play counts or playlists may be missing.": "Musique sur ce téléphone : des favoris, des notes, des nombres d'écoutes ou des playlists peuvent manquer.",
-"Still signed in: this couldn't be saved. Is this phone's storage full?": "Toujours connecté : impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?"
+"Still signed in: this couldn't be saved. Is this phone's storage full?": "Toujours connecté : impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
 }

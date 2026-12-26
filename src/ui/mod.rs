@@ -30,6 +30,9 @@ use window::Window;
 /// "accounts", "downloads", "shares", "signin", "now-playing", "panel/lyrics|queue|sleep",
 /// "shuffle-all", "play-album/<id>", "menu-song/<id>", "app-lock", "backup-restore/<file>".
 pub fn open_target(win: &Window, target: &str) {
+    if lock::opens_later(target) {
+        return;
+    }
     let parts: Vec<&str> = target.splitn(2, '/').collect();
     let arg = parts.get(1).copied().unwrap_or("");
     match parts[0] {
@@ -72,6 +75,7 @@ pub fn open_target(win: &Window, target: &str) {
             let id = arg.to_string();
             widgets::spawn(win, async move { Ok(c.album(&id).await?.song) }, |s| crate::music::play(s, 0));
         }
+        #[cfg(feature = "testhooks")]
         "download-album" if !arg.is_empty() => {
             let Ok(c) = crate::data::accounts::require() else { return };
             let id = arg.to_string();
