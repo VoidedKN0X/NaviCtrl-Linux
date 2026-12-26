@@ -87,6 +87,9 @@ Everything NaviCtrl for Android does, on a Linux phone:
   from wallpaper** (on by default) or from NaviCtrl's orange; cards as solid rounded blocks, a
   floating pill tab bar that blurs what scrolls under it (solid with **Reduce transparency**), switches that tick, system fonts only.
   **Light, dark and pure black** themes. **English, Dutch, French and German**, following the phone's language.
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one when you
+  hold a song and after a wrong PIN. They follow the phone's own feedback setting (feedbackd): on
+  silent nothing vibrates. The app has no switch of its own for them.
 - **Privacy**: no telemetry. NaviCtrl talks to your own Navidrome server, to LRCLIB only for lyrics your
   server doesn't have (sending only the song's title, artist, album and length), and to a radio
   station you tap. The
