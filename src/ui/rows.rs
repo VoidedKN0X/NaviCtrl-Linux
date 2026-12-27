@@ -175,7 +175,7 @@ pub fn sheet_with(win: &Window, art: Option<String>, icon: &str, title: &str, su
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
     texts.set_valign(gtk::Align::Center);
     texts.set_hexpand(true);
-    texts.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
+    texts.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
     if !subtitle.is_empty() {
         texts.append(&gtk::Label::builder().label(subtitle).xalign(0.0).wrap(true).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     }
@@ -549,7 +549,7 @@ impl SongRow {
                 rated.set_tooltip_text(Some(&f("Rated {a0} of 5", &[("a0", &stars_now)])));
                 let playing = crate::music::current_id().as_deref() == Some(s.id.as_str());
                 eq.set_visible(playing);
-                number.set_visible(!playing);
+                number.set_opacity(if playing { 0.0 } else { 1.0 });
                 if playing { title.add_css_class("accent-text") } else { title.remove_css_class("accent-text") }
             })
         };
@@ -678,7 +678,7 @@ pub fn artist_tile(win: &Window, a: &Artist, size: i32) -> gtk::Widget {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
     col.set_size_request(size, -1);
     col.append(&images::art(artist_art(a, 300).as_deref(), size, size, Some("icon:avatar-default-symbolic"), "album-art"));
-    col.append(&gtk::Label::builder().label(&a.name).justify(gtk::Justification::Center).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(1).css_classes(["card-title"]).build());
+    col.append(&gtk::Label::builder().label(&a.name).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(1).css_classes(["card-title"]).build());
     b.set_child(Some(&col));
     let (w, id) = (win.clone(), a.id.clone());
     b.connect_clicked(move |_| crate::ui::detail::open_artist(&w, &id));
@@ -711,9 +711,10 @@ pub fn play_shuffle(on_play: impl Fn() + 'static, on_shuffle: impl Fn() + 'stati
     b.set_margin_bottom(8);
     let play = widgets::cta(t("Play"), Some("media-playback-start-symbolic"), move |_| on_play());
     let shuffle = gtk::Button::builder().css_classes(["secondary-button"]).build();
-    shuffle.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playlist-shuffle-symbolic").label(t("Shuffle")).build()));
+    shuffle.set_child(Some(&widgets::wraps(adw::ButtonContent::builder().icon_name("media-playlist-shuffle-symbolic").label(t("Shuffle")).build())));
     shuffle.connect_clicked(move |_| on_shuffle());
     b.append(&play);
     b.append(&shuffle);
+    widgets::fit_row(&b, 36);
     b
 }

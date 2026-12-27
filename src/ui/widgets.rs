@@ -84,7 +84,7 @@ impl Group {
         title_l.set_visible(title.is_some());
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
         list.add_css_class("group-body");
-        let footer = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["group-footer"]).visible(false).build();
+        let footer = gtk::Label::builder().wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["group-footer"]).visible(false).build();
         root.append(&title_l);
         root.append(&list);
         root.append(&footer);
@@ -216,7 +216,7 @@ pub fn choose<T: Clone + PartialEq + 'static>(win: &Window, title: &str, body: O
     body_box.set_margin_end(12);
     body_box.set_margin_bottom(18);
     if let Some(b) = body {
-        body_box.append(&gtk::Label::builder().label(b).wrap(true).xalign(0.0).css_classes(["dim-label"]).build());
+        body_box.append(&gtk::Label::builder().label(b).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["dim-label"]).build());
     }
     body_box.append(&list);
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(560).child(&body_box).build();
@@ -375,10 +375,49 @@ pub fn dot(kind: &str) -> gtk::Box {
     b
 }
 
+/// Long words on a button go on a second line when it would be wider than the screen (large text).
+pub fn wraps(content: adw::ButtonContent) -> adw::ButtonContent {
+    fn go(w: &gtk::Widget) {
+        if let Some(l) = w.downcast_ref::<gtk::Label>() {
+            l.set_wrap(true);
+            l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            // (Otherwise a tall button asks for two lines although one would fit.)
+            l.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+            l.set_justify(gtk::Justification::Center);
+        }
+        let mut c = w.first_child();
+        while let Some(x) = c {
+            go(&x);
+            c = x.next_sibling();
+        }
+    }
+    go(content.upcast_ref());
+    content
+}
+
+/// The two parts of `row` go under each other when they are wider than the screen (large text, long words).
+/// [outer]: the margins around the row, left and right together.
+pub fn fit_row(row: &gtk::Box, outer: i32) {
+    row.connect_map(move |r| {
+        r.add_tick_callback(move |r, _| {
+            let Some(root) = r.root().filter(|w| w.width() > 0) else { return gtk::glib::ControlFlow::Continue };
+            // (The window may have grown past the screen with this very row.)
+            let screen = root.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(0, |m| m.geometry().width());
+            let width = if screen > 0 { root.width().min(screen) } else { root.width() };
+            r.set_orientation(gtk::Orientation::Horizontal);
+            // (As wide as they want to be: a single long word would be broken before they go under each other.)
+            if r.measure(gtk::Orientation::Horizontal, -1).1 > width - outer {
+                r.set_orientation(gtk::Orientation::Vertical);
+            }
+            gtk::glib::ControlFlow::Break
+        });
+    });
+}
+
 /// The main call to action: accent fill, 52px tall.
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
-    let content = adw::ButtonContent::builder().label(label).build();
+    let content = wraps(adw::ButtonContent::builder().label(label).build());
     match icon {
         Some(i) => content.set_icon_name(i),
         // Without an icon AdwButtonContent still keeps room for one, and the label sat off-centre.

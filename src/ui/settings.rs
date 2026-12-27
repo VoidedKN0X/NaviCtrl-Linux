@@ -153,7 +153,7 @@ fn fill(win: &Window, body: &gtk::Box) {
         prefs::update(|p| p.preload_mobile = v);
     }));
     body.append(&g.root);
-    body.append(&gtk::Label::builder().label(t("A change to the cache size applies the next time the app starts.")).xalign(0.0).wrap(true).css_classes(["group-footer"]).build());
+    body.append(&gtk::Label::builder().label(t("A change to the cache size applies the next time the app starts.")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["group-footer"]).build());
 
     let g = Group::new(None);
     let bg_sub = |on: bool| if on { t("Music and downloads go on with the window closed, and unfinished downloads continue after you sign in to the phone") } else { t("Off: NaviCtrl quits when you close it, stopping music and pausing downloads until you open it") };
@@ -260,8 +260,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> Group {
             }
             let (w, fp2) = (w.clone(), fp2.clone());
             rt::spawn_local(async move {
-                let fingers = crate::ui::lock::fingers().await;
-                if fingers.as_deref().is_none_or(str::is_empty) {
+                if !crate::data::fprint::available().await {
                     w.toast(t("Set up a fingerprint on this phone first"));
                     fp2.set_active(false);
                     return;
@@ -271,7 +270,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> Group {
                     let (w, at) = (w2.clone(), lock::locks());
                     w.toast(t("Confirm your fingerprint"));
                     rt::spawn_local(async move {
-                        let ok = crate::ui::lock::verify_fingerprint_since(at).await && lock::enable_biometric(&crate::ui::lock::fingers().await.unwrap_or_default());
+                        let ok = crate::ui::lock::turn_on_finger(&w, at).await;
                         if !ok && lock::locks() == at {
                             w.toast(t("Couldn't set up fingerprint unlock"));
                         }
@@ -316,7 +315,7 @@ pub fn export(win: &Window) {
     let w = win.clone();
     d.save(Some(win.widget()), gtk::gio::Cancellable::NONE, move |r| {
         let Ok(file) = r else { return };
-        let ok = file.path().is_some_and(|path| std::fs::write(path, backup::export(&prefs::load(), &now_iso())).is_ok());
+        let ok = file.path().is_some_and(|path| crate::data::save_as::write(&path, backup::export(&prefs::load(), &now_iso()).as_bytes()).is_ok());
         w.toast(if ok { t("Settings saved") } else { t("Couldn't save the file") });
     });
 }
@@ -362,7 +361,7 @@ fn confirm_import(win: &Window, body: &gtk::Box, text: &str) {
             let (w, body) = (win.clone(), body.clone());
             widgets::confirm(win, t("Import these settings?"), Some(&msg), t("Import"), false, move || {
                 let next = backup::apply(&prefs::load(), &b.settings);
-                prefs::save(&next);
+                prefs::update(|p| *p = next.clone());
                 crate::theme::apply(&next.theme.to_lowercase());
                 crate::theme::set_options(next.dynamic_color, next.reduce_transparency);
                 w.toast(t("Settings imported"));
@@ -646,7 +645,7 @@ fn parametric(win: &Window, s: &prefs::Prefs, refill: Rc<dyn Fn()>) -> Group {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, PEQ_MIN_PREAMP_TENTHS as f64, 0.0, 5.0);
     scale.set_value(s.peq_preamp as f64);
     col.append(&scale);
-    let warn = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error-text", "caption"]).build();
+    let warn = gtk::Label::builder().wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["error-text", "caption"]).build();
     let show_warn = {
         let (warn, shared) = (warn.clone(), shared.clone());
         move || {
@@ -776,7 +775,7 @@ fn band_editor(win: &Window, index: usize, refill: Rc<dyn Fn()>) {
             format!("Q {:.2}", b.q_hundredths as f64 / 100.0)
         })
     }));
-    col.append(&gtk::Label::builder().label(t("A higher Q is narrower. For a shelf, Q sets how steep the step is (0.71 is the usual).")).wrap(true).xalign(0.0).css_classes(["dim-label", "caption"]).build());
+    col.append(&gtk::Label::builder().label(t("A higher Q is narrower. For a shelf, Q sets how steep the step is (0.71 is the usual).")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["dim-label", "caption"]).build());
     let remove = gtk::Button::builder().label(t("Remove this band")).css_classes(["flat", "error-text"]).halign(gtk::Align::Start).build();
     let (d2, r2) = (d.clone(), refill.clone());
     remove.connect_clicked(move |_| {

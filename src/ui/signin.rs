@@ -20,8 +20,27 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
         col.append(&gtk::Label::builder().label("NaviCtrl").xalign(0.0).css_classes(["ctrl-wordmark"]).build());
     }
     col.append(&gtk::Label::builder().label("VKNXWORKS · CTRL").xalign(0.0).css_classes(["lock-brand"]).margin_top(12).build());
-    col.append(&gtk::Label::builder().label(if adding { t("Add a server") } else { "NaviCtrl" }).xalign(0.0).wrap(true).css_classes(["display-title"]).build());
+    col.append(&gtk::Label::builder().label(if adding { t("Add a server") } else { "NaviCtrl" }).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["display-title"]).build());
     col.append(&gtk::Label::builder().label(t("Sign in to your Navidrome server with the address you'd open in a browser.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
+    let busy = adw::Spinner::builder().visible(false).halign(gtk::Align::Center).build();
+    if let Some(why) = accounts::why_signed_out().filter(|_| !adding) {
+        col.append(&gtk::Label::builder().label(why).xalign(0.0).wrap(true).css_classes(["error-text"]).build());
+        if accounts::can_try_again() {
+            let again = gtk::Button::builder().label(t("Try again")).css_classes(["secondary-button"]).build();
+            let (w, signing) = (win.clone(), busy.clone());
+            again.connect_clicked(move |b| {
+                b.set_sensitive(false);
+                let (b, w, signing) = (b.clone(), w.clone(), signing.clone());
+                rt::spawn_local(async move {
+                    if accounts::try_again(|| b.is_mapped() && !signing.is_visible()).await {
+                        w.show_main();
+                    }
+                    b.set_sensitive(true);
+                });
+            });
+            col.append(&again);
+        }
+    }
     let fields = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_top(8).build();
     let address = adw::EntryRow::builder().title(t("Server address")).input_purpose(gtk::InputPurpose::Url).build();
     address.set_input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::LOWERCASE);
@@ -37,18 +56,17 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     let warn = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     warn.add_css_class("ctrl-card");
     warn.append(&gtk::Image::builder().icon_name("security-low-symbolic").css_classes(["error-text"]).build());
-    warn.append(&gtk::Label::builder().label(t("Not encrypted (HTTP). Your password and music are sent in the clear. Fine on your home network, risky anywhere else.")).wrap(true).xalign(0.0).hexpand(true).css_classes(["caption", "dim-label"]).build());
+    warn.append(&gtk::Label::builder().label(t("Not encrypted (HTTP). Your password and music are sent in the clear. Fine on your home network, risky anywhere else.")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).hexpand(true).css_classes(["caption", "dim-label"]).build());
     warn.set_visible(false);
     col.append(&warn);
     let error = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error-text"]).visible(false).build();
     col.append(&error);
-    let busy = adw::Spinner::builder().visible(false).halign(gtk::Align::Center).build();
     busy.set_size_request(28, 28);
     col.append(&busy);
     let go = widgets::cta(t("Sign in"), None, |_| {});
     go.set_sensitive(false);
     col.append(&go);
-    col.append(&gtk::Label::builder().label(t("Your password is stored encrypted on this phone and is only sent to your server.")).xalign(0.0).wrap(true).css_classes(["dim-label", "caption"]).build());
+    col.append(&gtk::Label::builder().label(t("Your password is stored encrypted on this phone and is only sent to your server.")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["dim-label", "caption"]).build());
     let no = widgets::label(t("NO SERVER?"));
     no.set_margin_top(8);
     col.append(&no);
@@ -56,7 +74,7 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     // (A label that may take two lines: in German at large text one line is wider than the screen.)
     let inner = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
     inner.append(&gtk::Image::from_icon_name("phone-symbolic"));
-    inner.append(&gtk::Label::builder().label(t("Use music on this phone")).wrap(true).justify(gtk::Justification::Center).build());
+    inner.append(&gtk::Label::builder().label(t("Use music on this phone")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).justify(gtk::Justification::Center).build());
     local.set_child(Some(&inner));
     col.append(&local);
     col.append(&gtk::Label::builder().label(t("Plays the songs stored on this phone, with favourites, playlists and search, without a Navidrome server. You can add a server later in Settings.")).xalign(0.0).wrap(true).css_classes(["dim-label", "caption"]).build());

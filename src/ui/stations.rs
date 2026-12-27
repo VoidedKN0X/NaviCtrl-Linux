@@ -23,7 +23,7 @@ fn station_row(s: &RadioStation) -> gtk::Widget {
     let tx = gtk::Box::new(gtk::Orientation::Vertical, 2);
     tx.set_valign(gtk::Align::Center);
     tx.set_hexpand(true);
-    let name = gtk::Label::builder().label(radio::name(s)).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["song-title"]).build();
+    let name = gtk::Label::builder().label(radio::name(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["song-title"]).build();
     tx.append(&name);
     let host = radio::host(s);
     let sub = if radio::not_encrypted(s) { format!("{host}  ·  {}", t("not encrypted")) } else { host };
@@ -64,7 +64,7 @@ pub fn open(win: &Window) {
             let note = gtk::Label::builder()
                 .label(t("These are the stations on your server's list. Listening goes straight from this phone to the station, which sees your phone's internet address. Your sign-in is never sent."))
                 .xalign(0.0)
-                .wrap(true)
+                .wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar)
                 .margin_start(20)
                 .margin_end(20)
                 .margin_top(16)

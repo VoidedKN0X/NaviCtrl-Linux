@@ -38,7 +38,7 @@ fn hero_header(art: Option<String>, icon: &str, title: &str, subtitle: Option<(&
     frame.set_size_request(260, 260);
     let clamp = adw::Clamp::builder().maximum_size(320).child(&frame).build();
     col.append(&clamp);
-    let t = gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-1"]).margin_top(20).build();
+    let t = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-1"]).margin_top(20).build();
     col.append(&t);
     if let Some((s, on)) = subtitle.filter(|(s, _)| !s.is_empty()) {
         match on {
@@ -47,7 +47,7 @@ fn hero_header(art: Option<String>, icon: &str, title: &str, subtitle: Option<(&
                 b.connect_clicked(move |_| f());
                 col.append(&b);
             }
-            None => col.append(&gtk::Label::builder().label(s).xalign(0.0).wrap(true).css_classes(["dim-label", "title-4"]).build()),
+            None => col.append(&gtk::Label::builder().label(s).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["dim-label", "title-4"]).build()),
         }
     }
     if !meta.is_empty() {
@@ -267,7 +267,7 @@ fn artist_content(win: &Window, artist: Artist, info: ArtistInfo, top: Vec<Song>
     let bio = info.biography.as_deref().map(crate::api::calls::strip_html).filter(|b| !b.is_empty());
     if let Some(bio) = bio {
         tail.push(Row::Widget(rows::section(t("About")).upcast()));
-        let l = gtk::Label::builder().label(&bio).xalign(0.0).wrap(true).lines(5).ellipsize(gtk::pango::EllipsizeMode::End).selectable(true).css_classes(["dim-label"]).margin_start(18).margin_end(18).build();
+        let l = gtk::Label::builder().label(&bio).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(5).ellipsize(gtk::pango::EllipsizeMode::End).selectable(true).css_classes(["dim-label"]).margin_start(18).margin_end(18).build();
         let more = gtk::Button::builder().label(t("Read more")).css_classes(["flat"]).halign(gtk::Align::Start).margin_start(8).build();
         let (l2, open) = (l.clone(), Rc::new(Cell::new(false)));
         more.connect_clicked(move |b| {

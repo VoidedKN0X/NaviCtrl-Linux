@@ -20,6 +20,7 @@ mod data;
 mod direct;
 mod haptic;
 mod i18n;
+#[allow(dead_code)]
 mod intact;
 mod music;
 mod rt;

@@ -162,9 +162,9 @@ pub fn open(win: &Window) {
     support.set_margin_end(18);
     support.set_margin_top(18);
     body.append(&support);
-    body.append(&gtk::Label::builder().label(t("NaviCtrl is free and open source. Sponsor development on GitHub")).wrap(true).justify(gtk::Justification::Center).css_classes(["dim-label", "caption"]).margin_start(18).margin_end(18).margin_top(8).build());
-    body.append(&gtk::Label::builder().label(t("GOOGLE-FREE · TELEMETRY-FREE · ARM64")).css_classes(["lock-brand"]).margin_top(20).build());
-    body.append(&gtk::Label::builder().label(f("NaviCtrl {a0} · VKNXWorks", &[("a0", &crate::api::VERSION)]).to_uppercase()).css_classes(["mono", "dim-label", "caption"]).margin_top(6).margin_bottom(16).build());
+    body.append(&gtk::Label::builder().label(t("NaviCtrl is free and open source. Sponsor development on GitHub")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["dim-label", "caption"]).margin_start(18).margin_end(18).margin_top(8).build());
+    body.append(&gtk::Label::builder().label(t("GOOGLE-FREE · TELEMETRY-FREE · ARM64")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["lock-brand"]).margin_top(20).build());
+    body.append(&gtk::Label::builder().label(f("NaviCtrl {a0} · VKNXWorks", &[("a0", &crate::api::VERSION)]).to_uppercase()).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["mono", "dim-label", "caption"]).margin_top(6).margin_bottom(16).build());
     let (page, _) = widgets::page(t("You"), &widgets::scroll(&body));
     win.push(&page);
 }
@@ -415,7 +415,7 @@ fn shares_list(win: &Window, list: Vec<Share>) -> gtk::Widget {
     for sh in list {
         let b = gtk::Button::builder().css_classes(["list-button"]).build();
         let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        col.append(&gtk::Label::builder().label(sh.title()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+        col.append(&gtk::Label::builder().label(sh.title()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
         col.append(&gtk::Label::builder().label(&sh.url).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
         let exp = fmt::iso_to_epoch_ms(sh.expires.as_deref());
         let expired = exp.is_some_and(|e| e < now);

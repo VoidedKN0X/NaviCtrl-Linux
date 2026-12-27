@@ -4,6 +4,7 @@
 
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
 
@@ -264,19 +265,28 @@ pub fn path() -> PathBuf {
     dir().join("settings.json")
 }
 
+/// The settings as they are now, one copy for all threads: a thread with an old copy of its own would go on with what was
+/// changed long ago.
+static CACHE: Mutex<Option<Prefs>> = Mutex::new(None);
+/// One change at a time.
+static CHANGING: Mutex<()> = Mutex::new(());
+
+fn cache() -> MutexGuard<'static, Option<Prefs>> {
+    CACHE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 thread_local! {
-    static CACHE: RefCell<Option<Prefs>> = const { RefCell::new(None) };
     static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn(&Prefs)>)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// The settings. (Each thread keeps its own cached copy; the main thread's is the one that changes.)
+/// The settings (any thread may call it).
 pub fn load() -> Prefs {
-    if let Some(p) = CACHE.try_with(|c| c.borrow().clone()).ok().flatten() {
+    if let Some(p) = cache().clone() {
         return p;
     }
     let p = read_fresh();
-    let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
-    p
+    // (Changed while it was read: that counts.)
+    cache().get_or_insert(p).clone()
 }
 
 /// Reads the file again, without the cache (from Tokio threads).
@@ -284,9 +294,12 @@ pub fn read_fresh() -> Prefs {
     crate::intact::load::<Prefs>(&path()).sanitize()
 }
 
-pub fn save(p: &Prefs) {
+fn write(p: &Prefs) {
     crate::saved::json(p, |b| crate::intact::write(&path(), b));
-    let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+    *cache() = Some(p.clone());
+}
+
+fn tell_watchers(p: &Prefs) {
     let list: Vec<_> = WATCHERS
         .try_with(|w| {
             let mut w = w.borrow_mut();
@@ -302,9 +315,13 @@ pub fn save(p: &Prefs) {
 
 /// Changes the settings with `f` and saves them.
 pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
+    let one = CHANGING.lock();
     let mut p = load();
     f(&mut p);
-    save(&p);
+    write(&p);
+    // (Before the watchers: they may change something themselves.)
+    drop(one);
+    tell_watchers(&p);
     p
 }
 

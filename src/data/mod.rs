@@ -3,15 +3,18 @@ pub mod away;
 pub mod accounts;
 pub mod backup;
 pub mod downloads;
+pub mod fprint;
 pub mod guard;
 pub mod kept_copies;
 pub mod keys;
 pub mod lock;
+#[allow(dead_code)]
 pub mod lockstate;
 pub(crate) use crate::intact;
 pub mod network;
 pub mod prefs;
 pub mod reset;
+pub mod save_as;
 pub mod sealed;
 pub mod ratings;
 pub mod stars;

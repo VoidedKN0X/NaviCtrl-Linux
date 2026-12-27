@@ -16,6 +16,8 @@ fn initials(name: &str) -> String {
 /// Your initials, top right on every main screen; opens You (downloads, settings, accounts).
 pub fn profile_button(win: &Window) -> gtk::Widget {
     let b = gtk::Button::builder().tooltip_text(t("You")).css_classes(["square-button", "profile-button"]).valign(gtk::Align::Center).build();
+    // (Else a screen reader says only the initials.)
+    b.update_property(&[gtk::accessible::Property::Label(t("You"))]);
     let fill = {
         let b = b.clone();
         move || {

@@ -38,6 +38,26 @@ fn cache_file(url: &str) -> std::path::PathBuf {
     cache_dir().join(hex::encode(sha2::Sha256::digest(crate::api::auth_free_key(url).as_bytes())))
 }
 
+/// Whole or not at all: a picture that was cut off (a full phone, or the app ended) would be shown like that for days.
+fn keep(file: &std::path::Path, bytes: &[u8]) {
+    static NUMBER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    // (Before the first one: what an app that was ended in the middle left behind.)
+    static LEFT: std::sync::Once = std::sync::Once::new();
+    LEFT.call_once(|| clear_left(file.parent()));
+    let beside = file.with_extension(format!("part{}", NUMBER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    if std::fs::write(&beside, bytes).and_then(|()| std::fs::rename(&beside, file)).is_err() {
+        let _ = std::fs::remove_file(&beside);
+    }
+}
+
+fn clear_left(dir: Option<&std::path::Path>) {
+    for f in dir.and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten() {
+        if f.path().extension().and_then(|x| x.to_str()).is_some_and(|x| x.starts_with("part")) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+}
+
 fn remember(url: &str, tex: &gdk::Texture) {
     if let Some(old) = MEMORY.with(|m| m.borrow_mut().insert(url.to_string(), tex.clone())) {
         MEMORY_USED.with(|u| u.set(u.get().saturating_sub(size_of(&old))));
@@ -94,7 +114,7 @@ pub async fn texture(url: String) -> Option<gdk::Texture> {
         }
         let b = fetch(u2).await?;
         let _ = std::fs::create_dir_all(cache_dir());
-        let _ = std::fs::write(&file, &b);
+        keep(&file, &b);
         Some(b)
     })
     .await?;
@@ -149,7 +169,7 @@ pub fn art(url: Option<&str>, width: i32, height: i32, placeholder: Option<&str>
             ph.append(&gtk::Image::builder().icon_name(&icon[5..]).pixel_size((width.min(height) / 3).clamp(16, 96)).css_classes(["dim-label"]).hexpand(true).valign(gtk::Align::Center).build());
         }
         Some(text) if !text.is_empty() => {
-            let l = gtk::Label::builder().label(text).wrap(true).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["art-placeholder-text"]).hexpand(true).valign(gtk::Align::Center).build();
+            let l = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["art-placeholder-text"]).hexpand(true).valign(gtk::Align::Center).build();
             l.set_max_width_chars(12);
             ph.append(&l);
         }
@@ -203,4 +223,24 @@ pub fn clear_cache() {
     let _ = MEMORY.try_with(|m| m.borrow_mut().clear());
     let _ = ORDER.try_with(|o| o.borrow_mut().clear());
     let _ = MEMORY_USED.try_with(|u| u.set(0));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn half_pictures_go_whole_ones_stay() {
+        let d = std::env::temp_dir().join(format!("navictrl-images-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        for n in ["aa", "bb.part0", "cc.part12"] {
+            std::fs::write(d.join(n), "x").unwrap();
+        }
+        clear_left(Some(&d));
+        assert!(d.join("aa").exists() && !d.join("bb.part0").exists() && !d.join("cc.part12").exists());
+        keep(&d.join("dd"), b"whole");
+        assert_eq!(std::fs::read(d.join("dd")).unwrap(), b"whole");
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 2);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

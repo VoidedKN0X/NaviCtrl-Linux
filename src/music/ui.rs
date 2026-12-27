@@ -573,7 +573,7 @@ fn lyrics_panel() -> Option<gtk::Widget> {
     source.set_hexpand(true);
     head.append(&source);
     let again = gtk::Button::builder().css_classes(["flat", "accent-text"]).visible(false).build();
-    again.set_child(Some(&adw::ButtonContent::builder().icon_name("view-refresh-symbolic").label(t("Search again")).build()));
+    again.set_child(Some(&widgets::wraps(adw::ButtonContent::builder().icon_name("view-refresh-symbolic").label(t("Search again")).build())));
     head.append(&again);
     col.append(&head);
     let stack = gtk::Stack::builder().vexpand(true).build();

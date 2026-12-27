@@ -1,4 +1,6 @@
 {
+"This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
+"This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment.": "Der Schlüsselbund dieses Telefons antwortet nicht, deshalb kann die gespeicherte Anmeldung gerade nicht gelesen werden. Versuche es gleich noch einmal.",
 "A change to the cache size applies the next time the app starts.": "Eine Änderung der Cachegröße gilt ab dem nächsten App-Start.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut.",
 "A higher Q is narrower. For a shelf, Q sets how steep the step is (0.71 is the usual).": "Ein höheres Q ist schmaler. Bei einem Shelf bestimmt Q, wie steil die Stufe ist (0,71 ist üblich).",

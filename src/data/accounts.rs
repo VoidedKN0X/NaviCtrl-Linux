@@ -70,6 +70,10 @@ struct State {
     loaded: bool,
     /// The app is locked (only with the app lock on).
     locked: bool,
+    /// Why the saved account isn't in use, to be said on the sign-in page.
+    unread: Option<&'static str>,
+    /// That is because the keyring didn't answer.
+    silent: bool,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -204,10 +208,51 @@ pub fn activate_saved() {
     }
 }
 
+/// Why nobody is signed in although an account is saved: its password can't be read.
+pub fn why_signed_out() -> Option<&'static str> {
+    with(|s| s.unread.filter(|_| s.active.is_none()))
+}
+
+/// The saved sign-in once more, after a keyring that didn't answer. True: something has changed, so the page is made anew.
+/// `still`: the page that asked is still there and nobody is signing in on it.
+pub async fn try_again(still: impl Fn() -> bool) -> bool {
+    crate::data::guard::ask_again();
+    // (Off the main thread: it can take its time. The key is kept, so that nothing is asked below.)
+    let answers = gtk::gio::spawn_blocking(|| keys::find(keys::CREDENTIALS, false).is_ok()).await.unwrap_or(false);
+    // (Locked meanwhile, the unlock does it; signed in meanwhile, that stays.)
+    if !answers || (lock::enabled() && !lock::is_open()) || active().is_some() || !still() {
+        return false;
+    }
+    activate_saved();
+    true
+}
+
+/// It was the keyring that didn't answer: asking it again can help.
+pub fn can_try_again() -> bool {
+    with(|s| s.active.is_none() && s.silent)
+}
+
 fn activate(acc: &Account, client: Option<Client>) {
-    let password = if client.is_some() { None } else { password_of(acc) };
-    let c = client.or_else(|| password.map(|p| Client::new(&acc.server_url, &acc.username, &p)));
-    with(|s| s.active = c.map(|c| Session { account: acc.clone(), client: c }));
+    let (mut unread, mut silent) = (None, false);
+    let c = client.or_else(|| {
+        // (Asked once: a keyring that doesn't answer takes its time.)
+        let password = match keys::find(keys::CREDENTIALS, false) {
+            Err(()) if !acc.password_enc.is_empty() => {
+                unread = Some(t("This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment."));
+                silent = true;
+                None
+            }
+            _ => password_of(acc),
+        };
+        if password.is_none() && unread.is_none() && !acc.password_enc.is_empty() && !(lock::enabled() && !lock::is_open()) {
+            unread = Some(t("This sign-in can't be read any more. Sign in again."));
+        }
+        password.map(|p| Client::new(&acc.server_url, &acc.username, &p))
+    });
+    with(|s| {
+        (s.unread, s.silent) = (unread, silent);
+        s.active = c.map(|c| Session { account: acc.clone(), client: c });
+    });
 }
 
 /// An address typed without a scheme couldn't be reached over HTTPS: the screen asks whether to
