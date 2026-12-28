@@ -848,6 +848,7 @@ pub fn offer_dialog(win: &Window, o: Offer) {
         None => f("Saved by {a0}", &[("a0", &from)]),
     };
     let d = adw::AlertDialog::new(Some(t("Continue from another device?")), Some(&format!("{song}\n{at}\n\n{saved}")));
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.add_responses(&[("keep", t("Keep this queue")), ("continue", t("Continue here"))]);
     d.set_response_appearance("continue", adw::ResponseAppearance::Suggested);
     d.set_close_response("keep");
