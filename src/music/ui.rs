@@ -179,6 +179,8 @@ pub fn open_now_playing(win: &Window) {
     let from = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let from_label = widgets::label(t("Playing from"));
     from_label.set_ellipsize(gtk::pango::EllipsizeMode::None);
+    from_label.set_wrap(true);
+    from_label.set_justify(gtk::Justification::Center);
     from_label.set_xalign(0.5);
     from.append(&from_label);
     let album = gtk::Button::builder().css_classes(["flat", "np-album-button"]).build();
@@ -357,6 +359,11 @@ pub fn open_now_playing(win: &Window) {
                             icon.set_visible(false);
                         }
                     }
+                    // Large text: below each other.
+                    if p.measure(gtk::Orientation::Horizontal, -1).1 > avail {
+                        p.set_orientation(gtk::Orientation::Vertical);
+                        p.set_halign(gtk::Align::Fill);
+                    }
                 }
             });
         });
@@ -496,13 +503,21 @@ pub fn open_now_playing(win: &Window) {
     stack.set_hexpand(true);
     row.append(&stack);
     row.append(&side);
-    let bin = adw::BreakpointBin::builder().width_request(360).height_request(294).child(&row).build();
+    let bin = adw::BreakpointBin::builder().width_request(360).height_request(200).child(&row).build();
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::parse("min-width: 700sp and min-aspect-ratio: 4/3").unwrap_or_else(|_| adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp)));
-    wide.add_setter(&side, "visible", Some(&true.to_value()));
-    wide.add_setter(&panels, "visible", Some(&false.to_value()));
-    let ss = show_side.clone();
-    wide.connect_apply(move |_| ss("queue"));
-    bin.add_breakpoint(wide);
+    // The phone on its side: less space between the parts too, so that the buttons are there without scrolling.
+    let low = adw::Breakpoint::new(adw::BreakpointCondition::parse("min-width: 700sp and min-aspect-ratio: 4/3 and max-height: 420px").unwrap_or_else(|_| adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxHeight, 420.0, adw::LengthUnit::Px)));
+    for (w, prop, space) in [(aspect.upcast_ref::<gtk::Widget>(), "margin-top", 0), (title_row.upcast_ref(), "margin-top", 8), (scale.upcast_ref(), "margin-top", 2), (controls.upcast_ref(), "margin-top", 6), (body.upcast_ref(), "margin-bottom", 8)] {
+        low.add_setter(w, prop, Some(&space.to_value()));
+    }
+    // (Only one of the two holds at a time, the last that fits.)
+    for b in [wide, low] {
+        b.add_setter(&side, "visible", Some(&true.to_value()));
+        b.add_setter(&panels, "visible", Some(&false.to_value()));
+        let ss = show_side.clone();
+        b.connect_apply(move |_| ss("queue"));
+        bin.add_breakpoint(b);
+    }
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(&bin));

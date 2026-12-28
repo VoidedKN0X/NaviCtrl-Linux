@@ -93,15 +93,16 @@ fn hero(label: &str, total: usize, sort: SongSort, asc: bool, primary: (&str, Bo
     card.append(&big);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let main = gtk::Button::builder().css_classes(["hero-main"]).hexpand(true).build();
-    // Both can shrink (ellipsized) when long names in large text don't fit the card.
-    main.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playlist-shuffle-symbolic").label(primary.0).can_shrink(true).build()));
+    main.set_child(Some(&widgets::wraps(adw::ButtonContent::builder().icon_name("media-playlist-shuffle-symbolic").label(primary.0).build())));
     let f1 = primary.1;
     main.connect_clicked(move |_| f1());
     let play = gtk::Button::builder().css_classes(["hero-outline"]).build();
-    play.set_child(Some(&adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(t("Play")).can_shrink(true).build()));
+    play.set_child(Some(&widgets::wraps(adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(t("Play")).build())));
     play.connect_clicked(move |_| secondary());
     row.append(&main);
     row.append(&play);
+    // In large text below each other, with the names whole.
+    widgets::fit_row(&row, 40);
     card.append(&row);
     card.upcast()
 }
