@@ -88,6 +88,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.23" date="2026-12-29">
+      <description>
+        <p>Before, the page stood still there and the text was marked instead. A tap on the text no longer marks anything or moves the page; with a mouse you can still mark and copy it. Tested on a PC with the phone's system, a finger on its screen and a made-up server, in normal and in very large text. On a Fairphone 6: the update from 1.0.22 with an app PIN, a wrong PIN, locking and unlocking, and the artist's page with its whole text open. Not tried: a real Navidrome server, a real finger on the phone.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.23</url>
+    </release>
     <release version="1.0.22" date="2026-12-29">
       <description>
         <p>Drag it by its handle; the list scrolls along at the top and the bottom. Before, only a mouse could do that. A swipe over the cover of the big player no longer opens the album; a tap still does. Holding a song, an album or a playlist that is half off the screen opens its menu; before, the list moved and nothing opened. What you see to the left and right of the tabs and of the small player reacts to your finger again. A search field, a question or a playlist's name stays in sight while you type on a low screen, and in very large text long menu lines are whole. The settings no longer keep old copies of the page in memory: after going back to them 24 times that was 1.6 MB before, now nothing. Tested on a PC with the phone's system, a finger on its screen and a made-up server: all of this, a second finger, the app lock coming up while you hold a song, the order after a restart, every page upright, on its side and in large text, and 100 starts in a row. On a Fairphone 6, with the pointer: the update from 1.0.21 with a PIN, a song's menu by holding, playing, moving a song in "Up next", lock and unlock. Not tried: a real Navidrome, a real finger on the phone, and turning the phone itself.</p>
