@@ -208,7 +208,11 @@ pub fn open_now_playing(win: &Window) {
     let art_click = gtk::GestureClick::new();
     {
         let (w2, taps, vinyl, art, hole) = (win.clone(), taps.clone(), vinyl.clone(), art.clone(), hole.clone());
-        art_click.connect_released(move |_, _, _, _| {
+        let tapped = super::finger::taps(&art_click);
+        art_click.connect_released(move |_, _, x, y| {
+            if !tapped(x, y) {
+                return;
+            }
             let now = glib::monotonic_time() / 1000;
             let mut tp = taps.borrow_mut();
             tp.retain(|x| now - *x < 600 * 7);
@@ -812,6 +816,7 @@ fn queue_panel() -> gtk::Widget {
                 let drag = gtk::DragSource::builder().actions(gtk::gdk::DragAction::MOVE).build();
                 drag.connect_prepare(move |_, _, _| Some(gtk::gdk::ContentProvider::for_value(&(i as u32).to_value())));
                 handle.add_controller(drag);
+                super::finger::moves(&handle, &lr, &sc, false, super::move_item);
                 let drop = gtk::DropTarget::new(u32::static_type(), gtk::gdk::DragAction::MOVE);
                 drop.connect_drop(move |_, v, _, _| {
                     if let Ok(from) = v.get::<u32>() {

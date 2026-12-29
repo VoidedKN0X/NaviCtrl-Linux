@@ -13,6 +13,7 @@ pub mod cache;
 pub mod dsp;
 mod hand;
 mod place;
+mod finger;
 mod mpris;
 pub mod radio;
 mod ui;

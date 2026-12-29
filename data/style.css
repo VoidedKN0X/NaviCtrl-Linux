@@ -235,6 +235,9 @@ button.panel-button.selected { background: var(--ctrl-strong); color: var(--ctrl
 .art.np-art.vinyl.spinning { animation: navictrl-spin 3.6s linear infinite; }
 .vinyl-hole { border-radius: 9999px; background: var(--window-bg-color); border: 6px solid var(--card-bg-color); }
 row.queue-current { background: alpha(var(--accent-bg-color), 0.10); }
+/* A song moved by finger in "Up next", and the place it goes to. */
+row.queue-held { opacity: 0.45; }
+row.queue-over { background: alpha(var(--accent-bg-color), 0.25); }
 .download-row { padding: 6px 8px 6px 20px; border-top: 1px solid var(--ctrl-divider); }
 .download-badge { border-radius: 10px; background: var(--ctrl-raised); }
 row.destructive-row, row.destructive-row image { color: var(--error-color); }
