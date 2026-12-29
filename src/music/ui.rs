@@ -462,7 +462,7 @@ pub fn open_now_playing(win: &Window) {
     let side = gtk::Box::new(gtk::Orientation::Vertical, 8);
     side.set_hexpand(true);
     side.set_visible(false);
-    let side_stack = gtk::Stack::builder().vexpand(true).build();
+    let side_stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).build();
     let side_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     side_buttons.set_margin_start(16);
     side_buttons.set_margin_top(8);
@@ -503,7 +503,7 @@ pub fn open_now_playing(win: &Window) {
     stack.set_hexpand(true);
     row.append(&stack);
     row.append(&side);
-    let bin = adw::BreakpointBin::builder().width_request(360).height_request(200).child(&row).build();
+    let bin = adw::BreakpointBin::builder().width_request(360).height_request(140).child(&row).build();
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::parse("min-width: 700sp and min-aspect-ratio: 4/3").unwrap_or_else(|_| adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp)));
     // The phone on its side: less space between the parts too, so that the buttons are there without scrolling.
     let low = adw::Breakpoint::new(adw::BreakpointCondition::parse("min-width: 700sp and min-aspect-ratio: 4/3 and max-height: 420px").unwrap_or_else(|_| adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxHeight, 420.0, adw::LengthUnit::Px)));
@@ -591,7 +591,7 @@ fn lyrics_panel() -> Option<gtk::Widget> {
     again.set_child(Some(&widgets::wraps(adw::ButtonContent::builder().icon_name("view-refresh-symbolic").label(t("Search again")).build())));
     head.append(&again);
     col.append(&head);
-    let stack = gtk::Stack::builder().vexpand(true).build();
+    let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).build();
     col.append(&stack);
     let current_id = Rc::new(RefCell::new(String::new()));
     let load: Rc<dyn Fn(crate::api::models::Song, bool)> = {

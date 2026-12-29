@@ -17,12 +17,12 @@ use crate::ui::window::Window;
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    outer.append(&widgets::tab_title(t("Search")));
+    outer.append(&widgets::tab_title(win, t("Search")));
     let entry = gtk::SearchEntry::builder().placeholder_text(t("Songs, albums, artists")).css_classes(["search-field"]).margin_start(18).margin_end(18).search_delay(300).build();
     outer.append(&entry);
     let busy = gtk::ProgressBar::builder().css_classes(["ctrl-progress", "accent"]).margin_start(34).margin_end(34).margin_top(4).visible(false).build();
     outer.append(&busy);
-    let stack = gtk::Stack::builder().vexpand(true).build();
+    let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).build();
     outer.append(&stack);
     let set = {
         let stack = stack.clone();

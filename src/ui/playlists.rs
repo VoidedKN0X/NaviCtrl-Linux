@@ -70,8 +70,8 @@ pub fn new_playlist(win: &Window) {
 
 pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    outer.append(&widgets::tab_title(t("Playlists")));
-    let stack = gtk::Stack::builder().vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).build();
+    outer.append(&widgets::tab_title(win, t("Playlists")));
+    let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).build();
     outer.append(&stack);
     let load: Rc<RefCell<Option<Rc<dyn Fn(bool)>>>> = Rc::new(RefCell::new(None));
     let l: Rc<dyn Fn(bool)> = {

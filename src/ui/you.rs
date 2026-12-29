@@ -232,7 +232,7 @@ pub fn accounts_page(win: &Window) {
 // ---------------------------------------------------------------- downloads
 
 pub fn open_downloads(win: &Window) {
-    let stack = gtk::Stack::builder().vexpand(true).build();
+    let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).build();
     let (page, header) = widgets::page(t("Downloads"), &stack);
     let remove_all = gtk::Button::builder().label(t("Remove all")).css_classes(["flat", "accent-text"]).build();
     header.pack_end(&remove_all);

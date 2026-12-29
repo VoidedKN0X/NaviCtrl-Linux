@@ -153,9 +153,9 @@ fn load_page(win: &Window, pager: &Rc<RefCell<Pager>>, page: usize) {
 
 /// The Songs tab and its header buttons (Downloaded only, Sort).
 pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
-    let stack = gtk::Stack::builder().vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).build();
+    let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).build();
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    outer.append(&widgets::tab_title(t("Songs")));
+    outer.append(&widgets::tab_title(win, t("Songs")));
     outer.append(&stack);
     let pager = Rc::new(RefCell::new(Pager { sort: SongSort::Title, asc: true, list: None, loaded: BTreeSet::new(), in_flight: HashSet::new(), last_wanted: 0, generation: 0 }));
     let build: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));

@@ -22,9 +22,9 @@ fn nothing(body: &str) -> gtk::Widget {
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    outer.append(&widgets::tab_title(t("Favourites")));
+    outer.append(&widgets::tab_title(win, t("Favourites")));
     let which = Rc::new(Cell::new(0u8));
-    let stack = gtk::Stack::builder().vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).build();
+    let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).build();
     let data: Rc<RefCell<Option<Starred>>> = Rc::new(RefCell::new(None));
     let show: Rc<dyn Fn()> = {
         let (w, stack, data, which) = (win.clone(), stack.clone(), data.clone(), which.clone());
