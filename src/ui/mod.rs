@@ -104,3 +104,4 @@ pub mod frametest;
 pub mod release;
 #[cfg(feature = "testhooks")]
 pub mod soak;
+pub mod touchtext;

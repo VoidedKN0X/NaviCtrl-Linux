@@ -52,6 +52,7 @@ impl Window {
         crate::ui::cover::install(&win, &overlay);
         crate::ui::calm::dialogs(&win);
         crate::ui::inview::pages(&win);
+        crate::ui::touchtext::install(&win);
         crate::ui::room::only_with(&win, &bottom_slot);
         // No text field takes the focus by itself (that pops up the phone's keyboard when a page
         // or tab opens): only after you touch the window or use its keys. A question that opens has its own field.
