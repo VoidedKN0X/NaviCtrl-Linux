@@ -75,6 +75,7 @@ fn fill(win: &Window, body: &gtk::Box) {
     let scroll_to = body.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>().map(|s| s.vadjustment().value());
     while let Some(c) = body.first_child() {
         body.remove(&c);
+        crate::ui::release::removed(&c);
     }
     let s = prefs::load();
 

@@ -37,7 +37,7 @@ fn playlist_row(win: &Window, pl: &Playlist, user: &str) -> gtk::Widget {
     }
     tx.append(&gtk::Label::builder().label(parts.join("  ·  ")).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     r.append(&tx);
-    let more = gtk::Button::builder().icon_name("view-more-symbolic").tooltip_text(f("More for {a0}", &[("a0", &pl.name)])).css_classes(["flat"]).valign(gtk::Align::Center).build();
+    let more = gtk::Button::builder().icon_name("view-more-symbolic").tooltip_text(f("More for {a0}", &[("a0", &pl.name)])).css_classes(["flat"]).focus_on_click(false).valign(gtk::Align::Center).build();
     let (w, p2) = (win.clone(), pl.clone());
     more.connect_clicked(move |_| rows::playlist_sheet(&w, &p2));
     r.append(&more);
@@ -49,7 +49,7 @@ fn playlist_row(win: &Window, pl: &Playlist, user: &str) -> gtk::Widget {
         }
     }
     let (w, id) = (win.clone(), pl.id.clone());
-    b.connect_clicked(move |_| crate::ui::detail::open_playlist(&w, &id));
+    rows::on_tap(&b, move || crate::ui::detail::open_playlist(&w, &id));
     let (w, p2) = (win.clone(), pl.clone());
     rows::on_long_press(&b, move || rows::playlist_sheet(&w, &p2));
     b.upcast()

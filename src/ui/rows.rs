@@ -94,6 +94,9 @@ pub fn send_link(win: &Window, url: &str) {
 
 /// Makes `w` call `f` on a long press or a right click (the menu).
 pub fn on_long_press(w: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    // (A press that takes the focus brings what is half in sight wholly into it, and that move ends the long press. The
+    // focus comes with the menu, or with the tap: on_tap.)
+    w.set_focus_on_click(false);
     let f = Rc::new(f);
     let lp = gtk::GestureLongPress::new();
     lp.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -101,6 +104,9 @@ pub fn on_long_press(w: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     lp.connect_pressed(move |g, _, _| {
         crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
         g.set_state(gtk::EventSequenceState::Claimed);
+        if let Some(w) = g.widget() {
+            w.grab_focus();
+        }
         f2();
     });
     w.add_controller(lp);
@@ -110,6 +116,14 @@ pub fn on_long_press(w: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
         f();
     });
     w.add_controller(rc);
+}
+
+/// What a tap on a button with a menu does; the button has the focus from then on.
+pub fn on_tap(b: &gtk::Button, f: impl Fn() + 'static) {
+    b.connect_clicked(move |b| {
+        b.grab_focus();
+        f();
+    });
 }
 
 // ---------------------------------------------------------------- the menu sheet
@@ -188,7 +202,7 @@ pub fn sheet_with(win: &Window, art: Option<String>, icon: &str, title: &str, su
         let b = gtk::Button::builder().css_classes(["sheet-action"]).build();
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 20);
         row.append(&gtk::Image::builder().icon_name(a.icon).css_classes(["dim-label"]).build());
-        row.append(&gtk::Label::builder().label(&a.label).xalign(0.0).hexpand(true).build());
+        row.append(&gtk::Label::builder().label(&a.label).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).build());
         b.set_child(Some(&row));
         let (d2, run) = (d.clone(), a.run.clone());
         b.connect_clicked(move |_| {
@@ -509,7 +523,8 @@ impl SongRow {
         root.append(&texts);
         let dur = gtk::Label::builder().css_classes(["mono", "dim-label", "caption"]).visible(false).build();
         root.append(&dur);
-        let menu = gtk::Button::builder().icon_name("view-more-symbolic").tooltip_text(crate::i18n::t("More")).css_classes(["flat"]).valign(gtk::Align::Center).build();
+        // focus_on_click off: with the focus the list brings a row that is half in sight up under the finger, and the tap was lost
+        let menu = gtk::Button::builder().icon_name("view-more-symbolic").tooltip_text(crate::i18n::t("More")).css_classes(["flat"]).focus_on_click(false).valign(gtk::Align::Center).build();
         root.append(&menu);
         let bound: Rc<RefCell<Option<(Song, usize)>>> = Rc::new(RefCell::new(None));
         let fill: Rc<dyn Fn()> = {
@@ -623,7 +638,7 @@ pub fn album_card(win: &Window, album: &Album, width: i32) -> gtk::Widget {
     col.append(&gtk::Label::builder().label(sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(1).css_classes(["card-subtitle"]).build());
     b.set_child(Some(&col));
     let (w, id) = (win.clone(), album.id.clone());
-    b.connect_clicked(move |_| crate::ui::detail::open_album(&w, &id));
+    on_tap(&b, move || crate::ui::detail::open_album(&w, &id));
     let (w, a) = (win.clone(), album.clone());
     on_long_press(&b, move || album_sheet(&w, &a));
     b.upcast()
@@ -643,7 +658,7 @@ pub fn album_row(win: &Window, album: &Album) -> gtk::Widget {
     r.append(&tx);
     b.set_child(Some(&r));
     let (w, id) = (win.clone(), album.id.clone());
-    b.connect_clicked(move |_| crate::ui::detail::open_album(&w, &id));
+    on_tap(&b, move || crate::ui::detail::open_album(&w, &id));
     let (w, a) = (win.clone(), album.clone());
     on_long_press(&b, move || album_sheet(&w, &a));
     b.upcast()

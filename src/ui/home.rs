@@ -122,9 +122,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     }
     let bar = tab_bar(&stack, &tabs);
     // The mini player sits just above the tab bar (it moves to the bottom of pushed screens).
-    let bottom = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let bottom = crate::ui::through::vertical(8);
     bottom.set_valign(gtk::Align::End);
-    let mini_slot = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let mini_slot = crate::ui::through::vertical(0);
     mini_slot.add_css_class("mini-slot-home");
     bottom.append(&mini_slot);
     // The bar floats over the page with the page blurred behind it (blurbar.rs).
@@ -135,6 +135,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     // again when it stops (blurbar v5 tracker), instead of a GPU round trip every frame.
     track_tab_list(&bar, &stack);
     bar.set_halign(gtk::Align::Center);
+    // (Room around the bar, here and not in the CSS: a CSS margin lies inside the BlurBar, which would take the taps there.)
+    bar.set_margin_start(20);
+    bar.set_margin_end(20);
+    bar.set_margin_bottom(12);
     bottom.append(&bar);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
