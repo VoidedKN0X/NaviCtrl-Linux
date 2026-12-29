@@ -82,7 +82,7 @@ Everything NaviCtrl for Android does, on a Linux phone:
   "Forgot PIN?" resets the app. Music and downloads that are running carry on while locked.
 - **Export and import of settings** as a file in the Android app's format (no accounts, passwords
   or lock settings in it; lyrics lookup and scrobbling can be switched off by a file, never on).
-- **The Ctrl Tonal look** of NaviCtrl 0.20 for Android: every screen built from deep tones of one
+- **The Ctrl Tonal look** of NaviCtrl for Android: every screen built from deep tones of one
   colour (soft light ones in light mode), worked out from the phone's accent colour with **Colour
   from wallpaper** (on by default) or from NaviCtrl's orange; cards as solid rounded blocks, a
   floating pill tab bar that blurs what scrolls under it (solid with **Reduce transparency**), switches that tick, system fonts only.
@@ -103,7 +103,7 @@ windows out of screenshots or the app switcher there; the settings are kept in b
 **Notifications** section of Android's settings (Phosh shows the music controls on the lock screen
 without a notification permission to grant). Android's share sheet becomes "copy the link", and the
 phone's own equalizer becomes NaviCtrl's five-band equalizer with Android's built-in presets.
-"Forgot PIN?" asks for your fingerprint first when one is enrolled, as Phosh offers apps no way to
+"Forgot PIN?" asks for your phone's password first, as Phosh offers apps no way to
 ask for the phone's own screen lock. Music on this phone reads the Music folder instead of
 Android's media library. "Colour from wallpaper" uses the accent colour chosen in the phone's
 settings, as Phosh has no wallpaper colours.
