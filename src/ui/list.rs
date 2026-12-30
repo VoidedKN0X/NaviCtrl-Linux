@@ -178,9 +178,24 @@ impl RowList {
 
 }
 
-/// An empty row as tall as the floating tab bar and mini player, so the last row can scroll above them.
+/// An empty row at the end of a pushed screen's list.
 pub fn bottom_space(px: i32) -> gtk::Widget {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
     b.set_size_request(-1, px);
+    b.upcast()
+}
+
+/// An empty row as tall as the floating tab bar and mini player, so the last row can scroll above them.
+pub fn under_bars() -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    b.set_size_request(-1, crate::ui::widgets::bars_height());
+    let (weak, playing) = (b.downgrade(), std::cell::Cell::new(false));
+    crate::music::watch(&b, move |s| {
+        if s.has_media() != playing.replace(s.has_media())
+            && let Some(b) = weak.upgrade()
+        {
+            b.set_size_request(-1, crate::ui::widgets::bars_height());
+        }
+    });
     b.upcast()
 }

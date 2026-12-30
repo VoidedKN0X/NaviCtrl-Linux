@@ -792,8 +792,8 @@ fn band_editor(win: &Window, index: usize, refill: Rc<dyn Fn()>) {
     });
     col.append(&remove);
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&adw::HeaderBar::new());
-    tv.set_content(Some(&col));
+    tv.add_top_bar(&widgets::sheet_bar(&f("Band {a0}", &[("a0", &(index + 1))])));
+    tv.set_content(Some(&widgets::sheet_scroll(&col)));
     d.set_child(Some(&tv));
     let (r3, g3) = (refill.clone(), generation_now.clone());
     d.connect_closed(move |_| {

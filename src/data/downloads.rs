@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::Client;
 use crate::api::models::Song;
 use crate::data::network::{self, Net};
-use crate::data::sealed::{Read, Sealed};
+use crate::data::sealed::{Key, Read, Sealed};
 use crate::data::{accounts, keys, lock, prefs};
 use crate::i18n::{f, t};
 
@@ -86,7 +86,7 @@ fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
     f(&mut g)
 }
 
-fn wake() {
+pub fn wake() {
     WAKE.get_or_init(tokio::sync::Notify::new).notify_one();
 }
 
@@ -97,13 +97,18 @@ fn emit(e: Event) {
 }
 
 fn save_index(s: &State) {
+    // Never over a list that wasn't read yet.
+    if !s.loaded {
+        return;
+    }
     if let Ok(j) = serde_json::to_vec(&s.entries) {
         s.index.write(&j);
     }
 }
 
-fn load(s: &mut State) {
-    match s.index.read() {
+/// `key`: what the keyring said ([keys::DATA]). Asked before the list is locked, or the window would wait along.
+fn load(s: &mut State, key: &Key) {
+    match s.index.read(key) {
         Read::Ok(b) => {
             let saved: Vec<Entry> = s.index.parse(&b);
             // Anything interrupted mid-download is queued again.
@@ -152,10 +157,8 @@ pub fn start() {
     crate::rt::rt().spawn(async {
         tokio::task::spawn_blocking(|| {
             // (Asked first, so that nobody waits for the list as long as for the keyring.)
-            if index().exists() {
-                let _ = keys::find(keys::DATA, false);
-            }
-            with(load);
+            let key = if index().exists() { keys::find(keys::DATA, false) } else { Ok(None) };
+            with(|s| load(s, &key));
         })
         .await
         .ok();
@@ -211,9 +214,10 @@ pub fn for_active() -> Vec<Entry> {
     with(|s| s.entries.iter().filter(|e| Some(&e.account_key) == key.as_ref()).cloned().collect())
 }
 
-/// The list is encrypted and can't be opened (the key is gone or changed, or the file is damaged).
+/// The list is encrypted and can't be opened (the key is gone or changed, or the file is damaged), or it wasn't read
+/// yet: what is downloaded or removed then would get lost.
 pub fn unreadable() -> bool {
-    with(|s| s.index.unreadable)
+    with(|s| s.index.unreadable || !s.loaded)
 }
 
 /// Where the list is, and whether it was read already.
@@ -232,23 +236,36 @@ fn again() -> bool {
     if !waits() && !crate::api::local::waits() {
         return false;
     }
-    if keys::find(keys::DATA, false).is_err() {
+    let key = keys::find(keys::DATA, false);
+    if key.is_err() {
         return true;
     }
     with(|s| {
         if s.index.silent {
-            load(s);
+            load(s, &key);
         } else if s.index.unsaved() {
             save_index(s);
         }
     });
+    let local = crate::api::local::again();
     emit(Event::Changed);
-    crate::api::local::again() | waits()
+    local | waits()
 }
 
-/// "Try again": reads the list once more.
+/// [unreadable] only because the keyring doesn't answer: it is read again by itself, and there is nothing to start
+/// empty for.
+pub fn silent() -> bool {
+    with(|s| s.index.silent || !s.loaded)
+}
+
+/// "Try again": reads the list once more. The keyring may show its password question again.
 pub async fn retry_unreadable() {
-    let _ = tokio::task::spawn_blocking(|| with(load)).await;
+    crate::data::guard::ask_again();
+    let _ = tokio::task::spawn_blocking(|| {
+        let key = keys::find(keys::DATA, false);
+        with(|s| load(s, &key))
+    })
+    .await;
     emit(Event::Changed);
     wake();
 }
@@ -256,9 +273,14 @@ pub async fn retry_unreadable() {
 /// "Start empty": the list that can't be opened is kept aside and the list starts empty.
 pub async fn start_empty() {
     let _ = tokio::task::spawn_blocking(|| {
+        // (What the keyring says now counts, not what it said when the button was drawn.)
+        let key = keys::find(keys::DATA, false);
         with(|s| {
-            s.index.set_aside();
-            load(s);
+            load(s, &key);
+            if s.index.unreadable && !s.index.silent {
+                s.index.set_aside();
+                load(s, &key);
+            }
         })
     })
     .await;

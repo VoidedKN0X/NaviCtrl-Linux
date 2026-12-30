@@ -4,6 +4,7 @@ pub mod calm;
 pub mod inview;
 pub mod room;
 pub mod through;
+pub mod title_slot;
 pub mod unreadable;
 pub mod detail;
 pub mod egg;

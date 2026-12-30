@@ -162,9 +162,10 @@ pub fn art(url: Option<&str>, width: i32, height: i32, placeholder: Option<&str>
     let o = gtk::Overlay::builder().css_classes(["art", css]).overflow(gtk::Overflow::Hidden).build();
     if width > 0 || height > 0 {
         o.set_size_request(width, height);
-        // The placeholder fills the picture, not the row or card it stands in.
+        // The placeholder fills the picture, not the row or card it stands in. (Nor is it as high as a row with large text.)
         o.set_hexpand(false);
         o.set_vexpand(false);
+        o.set_valign(gtk::Align::Center);
     }
     let ph = gtk::Box::builder().css_classes(["art-placeholder"]).hexpand(true).vexpand(true).build();
     match placeholder {

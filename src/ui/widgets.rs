@@ -12,10 +12,48 @@ use gtk::glib;
 
 use crate::i18n::t;
 use crate::rt;
+use crate::ui::title_slot;
 use crate::ui::window::Window;
 
 /// Space under a tab's content for the floating tab bar.
-pub const BOTTOM_CLEARANCE: i32 = 88;
+const BOTTOM_CLEARANCE: i32 = 88;
+
+/// The room at the end of a list for the floating tab bar and the mini player, which grows with the text (it lay on the last song).
+pub fn bars_height() -> i32 {
+    BOTTOM_CLEARANCE + (crate::music::mini_height() + 8).max(70)
+}
+
+/// An [empty] or [error_view] on a tab: its last line and its buttons can be scrolled out from under the floating bars.
+pub fn above_bars(p: adw::StatusPage) -> adw::StatusPage {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    if let Some(c) = p.child() {
+        p.set_child(None::<&gtk::Widget>);
+        b.append(&c);
+    }
+    let room = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let weak = room.downgrade();
+    let set = move |playing: bool| {
+        if let Some(r) = weak.upgrade() {
+            r.set_size_request(-1, if playing { bars_height() } else { BOTTOM_CLEARANCE } - 24);
+        }
+    };
+    set(crate::music::state().has_media());
+    crate::music::watch(&room, move |s| set(s.has_media()));
+    b.append(&room);
+    p.set_child(Some(&b));
+    p
+}
+
+/// The top bar of a sheet. A title that doesn't fit on one line (large text, a long name) wraps instead of being cut off.
+pub fn sheet_bar(title: &str) -> adw::HeaderBar {
+    let l = gtk::Label::builder().label(title).max_width_chars(40).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).css_classes(["title"]).valign(gtk::Align::Center).build();
+    adw::HeaderBar::builder().title_widget(&title_slot::Slot::around(&l)).build()
+}
+
+/// What a sheet shows: as high as it is, and it scrolls where the screen is lower (on its side the last rows were out of reach).
+pub fn sheet_scroll(content: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
+    gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).child(content).build()
+}
 
 // ---------------------------------------------------------------- pages
 
@@ -29,6 +67,96 @@ pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPag
     (adw::NavigationPage::builder().title(if title.is_empty() { "NaviCtrl" } else { title }).child(&tv).build(), header)
 }
 
+/// Smaller letters when the widest word of `l` is wider than `room`.
+pub fn word_fits(l: &gtk::Label, room: i32) {
+    l.set_attributes(None);
+    l.set_wrap_mode(gtk::pango::WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room || room <= 0 {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+}
+
+/// The name in the tab bar's pill: smaller letters when the bar, with the icons beside it, would be wider than the window.
+pub fn tab_fits(bar: &gtk::Box, name: &gtk::Label) {
+    let bar = bar.downgrade();
+    crate::ui::fit::when_sized(name, move |l, width| {
+        let Some(bar) = bar.upgrade() else { return };
+        l.set_attributes(None);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+        word_fits(l, width - 52 - (wide(bar.upcast_ref()) - wide(l.upcast_ref())));
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    });
+}
+
+/// The title of a top bar: up to three lines at large text, two else, then "…". A word that alone is wider than the room
+/// the buttons leave gets smaller letters first, and breaks only when they'd be too small. `bar`: what stands in the bar.
+fn title_fits(title: &gtk::Label, bar: &adw::HeaderBar) {
+    fn fit(l: &gtk::Label, room: i32) {
+        use gtk::pango::{AttrFloat, AttrList, EllipsizeMode, WrapMode};
+        l.set_attributes(None);
+        if room <= 0 {
+            return;
+        }
+        l.set_lines(if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304) { 3 } else { 2 });
+        l.set_ellipsize(EllipsizeMode::None);
+        l.set_wrap_mode(WrapMode::Word);
+        let mut scale = 1.0;
+        for _ in 0..3 {
+            let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+            if word <= room {
+                break;
+            }
+            scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+            let small = AttrList::new();
+            small.insert(AttrFloat::new_scale(scale));
+            l.set_attributes(Some(&small));
+        }
+        l.set_wrap_mode(WrapMode::WordChar);
+        l.set_ellipsize(EllipsizeMode::End);
+    }
+    // (The bar's own padding, and the gaps between what stands in it.)
+    fn beside(l: &gtk::Label, bar: &adw::HeaderBar) -> i32 {
+        fn walk(w: &gtk::Widget, title: &gtk::Widget) -> i32 {
+            if w == title || !w.is_visible() {
+                return 0;
+            }
+            if w.is::<gtk::Button>() || w.is::<gtk::MenuButton>() {
+                return w.measure(gtk::Orientation::Horizontal, -1).1 + 7;
+            }
+            let (mut sum, mut c) = (0, w.first_child());
+            while let Some(x) = c {
+                sum += walk(&x, title);
+                c = x.next_sibling();
+            }
+            sum
+        }
+        walk(bar.upcast_ref(), l.upcast_ref()) + 40
+    }
+    let b = bar.downgrade();
+    let again = move |l: &gtk::Label, width: i32| {
+        if let Some(b) = b.upgrade().filter(|_| width > 0) {
+            fit(l, width - beside(l, &b));
+        }
+    };
+    let b2 = again.clone();
+    crate::ui::fit::when_sized(title, move |l, width| again(l, width));
+    title.connect_label_notify(move |l| {
+        if l.is_mapped() {
+            b2(l, l.root().map_or(0, |r| r.width()));
+        }
+    });
+}
+
 /// A sub screen's top bar (CtrlSubTopBar): a 44 square back button with a thin edge, then the title
 /// on the left (24, semibold); actions go on the right (pack_end).
 pub fn back_bar(title: &str) -> adw::HeaderBar {
@@ -37,7 +165,9 @@ pub fn back_bar(title: &str) -> adw::HeaderBar {
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
     hb.pack_start(&back);
     if !title.is_empty() {
-        hb.pack_start(&gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build());
+        let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
+        hb.pack_start(&title_slot::Slot::around(&tl));
+        title_fits(&tl, &hb);
     }
     hb
 }
@@ -127,7 +257,7 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
     if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
         r.set_subtitle(&glib::markup_escape_text(s));
     }
-    r.set_subtitle_lines(4);
+    r.set_subtitle_lines(6);
     prefix_icon(&r, icon);
     r
 }
@@ -223,7 +353,7 @@ pub fn choose<T: Clone + PartialEq + 'static>(win: &Window, title: &str, body: O
     body_box.append(&list);
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(560).child(&body_box).build();
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&adw::HeaderBar::new());
+    tv.add_top_bar(&sheet_bar(title));
     tv.set_content(Some(&sc));
     d.set_child(Some(&tv));
     d.present(Some(win.widget()));

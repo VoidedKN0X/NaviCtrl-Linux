@@ -131,6 +131,11 @@ fn panel_button(icon: &str, label: &str) -> (gtk::Button, adw::ButtonContent) {
     (b, c)
 }
 
+/// How high the mini player is (it grows with the text).
+pub fn mini_height() -> i32 {
+    MINI.with(|m| m.borrow().clone()).map_or(0, |w| w.measure(gtk::Orientation::Vertical, -1).1)
+}
+
 /// The Now playing screen.
 pub fn open_now_playing(win: &Window) {
     if win.nav().visible_page().and_then(|p| p.tag()).as_deref() == Some("now-playing") {
@@ -532,7 +537,7 @@ pub fn open_now_playing(win: &Window) {
 fn sheet(win: &Window, title: &str, content: &impl IsA<gtk::Widget>) -> adw::Dialog {
     let d = adw::Dialog::builder().title(title).content_width(440).content_height(560).build();
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&adw::HeaderBar::new());
+    tv.add_top_bar(&widgets::sheet_bar(title));
     tv.set_content(Some(content));
     d.set_child(Some(&tv));
     d.present(Some(win.widget()));
@@ -543,7 +548,7 @@ fn sheet(win: &Window, title: &str, content: &impl IsA<gtk::Widget>) -> adw::Dia
 fn sleep_sheet(win: &Window) {
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.set_margin_bottom(16);
-    let d = sheet(win, t("Sleep timer"), &body);
+    let d = sheet(win, t("Sleep timer"), &widgets::sheet_scroll(&body));
     let s = super::state();
     if let Some(l) = sleep_label(&s) {
         body.append(&gtk::Label::builder().label(f("Pausing: {a0}", &[("a0", &l)])).xalign(0.0).css_classes(["accent-text"]).margin_start(24).margin_bottom(8).build());
@@ -590,6 +595,9 @@ fn lyrics_panel() -> Option<gtk::Widget> {
     head.set_margin_end(8);
     let source = widgets::label("");
     source.set_hexpand(true);
+    // (In large text the button beside it left only "FROM YOU…".)
+    source.set_ellipsize(gtk::pango::EllipsizeMode::None);
+    source.set_wrap(true);
     head.append(&source);
     let again = gtk::Button::builder().css_classes(["flat", "accent-text"]).visible(false).build();
     again.set_child(Some(&widgets::wraps(adw::ButtonContent::builder().icon_name("view-refresh-symbolic").label(t("Search again")).build())));

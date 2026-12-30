@@ -36,7 +36,7 @@ use crate::rt;
 use crate::ui::window::Window;
 use hand::Hand;
 
-pub use ui::{mini_player, open_now_playing, open_panel};
+pub use ui::{mini_height, mini_player, open_now_playing, open_panel};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Repeat {
@@ -1311,7 +1311,7 @@ fn queue_file() -> std::path::PathBuf {
 }
 
 fn read_saved() -> Option<SavedQueue> {
-    match Sealed::new(queue_file()).read() {
+    match Sealed::new(queue_file()).read_asking() {
         Read::Ok(b) => serde_json::from_slice(&b).ok(),
         _ => None,
     }

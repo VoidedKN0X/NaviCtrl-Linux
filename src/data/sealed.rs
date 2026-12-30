@@ -25,7 +25,7 @@ pub struct Sealed {
     unsaved: AtomicBool,
 }
 
-type Key = Result<Option<[u8; 32]>, ()>;
+pub type Key = Result<Option<[u8; 32]>, ()>;
 
 /// What reading found.
 pub enum Read {
@@ -41,12 +41,19 @@ impl Sealed {
         Self { path, unreadable: false, silent: false, unsaved: AtomicBool::new(false) }
     }
 
-    pub fn read(&mut self) -> Read {
-        self.read_with(|| keys::find_within(keys::DATA, false, WAIT))
+    /// The keyring's answer for the key of the file at `path`, for [read]. Not asked while there is no file.
+    pub fn ask(path: &std::path::Path) -> Key {
+        if path.exists() { keys::find_within(keys::DATA, false, WAIT) } else { Ok(None) }
     }
 
-    /// `key`: the keyring's answer, only asked for a sealed file.
-    fn read_with(&mut self, key: impl FnOnce() -> Key) -> Read {
+    /// [ask] and [read] together, where nobody waits.
+    pub fn read_asking(&mut self) -> Read {
+        let key = Self::ask(&self.path);
+        self.read(&key)
+    }
+
+    /// `key`: the keyring's answer. Asked by the caller, before taking a lock the window may wait for.
+    pub fn read(&mut self, key: &Key) -> Read {
         self.silent = false;
         let bytes = match crate::intact::bytes(&self.path) {
             Ok(Some(b)) => b,
@@ -61,7 +68,7 @@ impl Sealed {
             }
         };
         let r = if let Some(body) = bytes.strip_prefix(MAGIC) {
-            match key().map(|k| k.and_then(|k| keys::open(&k, body))) {
+            match key.map(|k| k.and_then(|k| keys::open(&k, body))) {
                 Ok(Some(p)) => Read::Ok(p),
                 Ok(None) => Read::Unreadable,
                 Err(()) => {
@@ -86,7 +93,17 @@ impl Sealed {
 
     /// Writes `plain`, encrypted. Nothing is written while unreadable, nor without a key: never unencrypted.
     pub fn write(&self, plain: &[u8]) -> bool {
-        self.write_with(plain, || keys::find_within(keys::DATA, true, WAIT))
+        self.write_with(plain, Self::ask_to_write)
+    }
+
+    /// The keyring's answer for [write_by]; the key is made when there is none yet. Not while a file can't be opened.
+    pub fn ask_to_write() -> Key {
+        keys::find_within(keys::DATA, true, WAIT)
+    }
+
+    /// [write] with the keyring's answer, asked by the caller before taking a lock the window may wait for.
+    pub fn write_by(&self, plain: &[u8], key: &Key) -> bool {
+        self.write_with(plain, || *key)
     }
 
     fn write_with(&self, plain: &[u8], key: impl FnOnce() -> Key) -> bool {
@@ -142,15 +159,17 @@ mod tests {
         assert!(!s.write_with(b"[1,2]", silent) && s.unsaved());
         assert_eq!(std::fs::read(&p).unwrap(), sealed);
         assert!(s.write_with(b"[1,2]", yes) && !s.unsaved());
-        assert!(matches!(s.read_with(yes), Read::Ok(b) if b == b"[1,2]"));
+        assert!(matches!(s.read(&yes()), Read::Ok(b) if b == b"[1,2]"));
         // No answer when reading: silent, and nothing is written over it.
-        assert!(matches!(s.read_with(silent), Read::Unreadable) && s.unreadable && s.silent);
+        assert!(matches!(s.read(&silent()), Read::Unreadable) && s.unreadable && s.silent);
         assert!(!s.write_with(b"[]", yes));
-        assert!(matches!(s.read_with(gone), Read::Unreadable) && s.unreadable && !s.silent);
-        assert!(matches!(s.read_with(yes), Read::Ok(b) if b == b"[1,2]") && !s.unreadable && !s.silent);
+        assert!(matches!(s.read(&gone()), Read::Unreadable) && s.unreadable && !s.silent);
+        // A key that is there but doesn't fit.
+        assert!(matches!(s.read(&Ok(Some([8; 32]))), Read::Unreadable) && s.unreadable && !s.silent);
+        assert!(matches!(s.read(&yes()), Read::Ok(b) if b == b"[1,2]") && !s.unreadable && !s.silent);
         // Plain text from an older version is read, stays as it is without an answer, and is sealed with one.
         std::fs::write(&p, "[3]").unwrap();
-        assert!(matches!(s.read_with(silent), Read::Ok(b) if b == b"[3]"));
+        assert!(matches!(s.read(&silent()), Read::Ok(b) if b == b"[3]"));
         assert!(!s.write_with(b"[3,4]", silent) && std::fs::read(&p).unwrap() == b"[3]");
         assert!(s.write_with(b"[3,4]", yes) && std::fs::read(&p).unwrap().starts_with(MAGIC));
         let _ = std::fs::remove_dir_all(&d);

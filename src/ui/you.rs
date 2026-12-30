@@ -50,7 +50,7 @@ pub fn open(win: &Window) {
     tx.append(&gtk::Label::builder().label(acc.display_url()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     let sub = [Some(acc.server_name()), acc.server_version.as_deref().map(|v| f("Navidrome {a0}", &[("a0", &v.split(' ').next().unwrap_or(v))]))].into_iter().flatten().collect::<Vec<_>>().join("  ·  ");
     if !sub.is_empty() {
-        tx.append(&gtk::Label::builder().label(sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
+        tx.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     }
     head.append(&tx);
     body.append(&head);
@@ -234,7 +234,12 @@ pub fn accounts_page(win: &Window) {
 pub fn open_downloads(win: &Window) {
     let stack = gtk::Stack::builder().vhomogeneous(false).vexpand(true).build();
     let (page, header) = widgets::page(t("Downloads"), &stack);
-    let remove_all = gtk::Button::builder().label(t("Remove all")).css_classes(["flat", "accent-text"]).build();
+    let remove_all = if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 110_000) {
+        // (In large text the word left the title two letters a line.)
+        gtk::Button::builder().icon_name("user-trash-symbolic").tooltip_text(t("Remove all")).css_classes(["square-button"]).valign(gtk::Align::Center).build()
+    } else {
+        gtk::Button::builder().label(t("Remove all")).css_classes(["flat", "accent-text"]).build()
+    };
     header.pack_end(&remove_all);
     let w = win.clone();
     remove_all.connect_clicked(move |_| {
@@ -294,7 +299,8 @@ fn downloads_list(win: &Window, mine: Vec<downloads::Entry>) -> gtk::Widget {
         for e in pending {
             let r = gtk::Box::new(gtk::Orientation::Horizontal, 14);
             r.add_css_class("download-row");
-            let badge = gtk::Box::builder().css_classes(["download-badge"]).valign(gtk::Align::Center).build();
+            // (Not expanding: what is in it does, and that made the badge a third of the row.)
+            let badge = gtk::Box::builder().css_classes(["download-badge"]).hexpand(false).valign(gtk::Align::Center).build();
             badge.set_size_request(40, 40);
             match e.status {
                 downloads::Status::Failed => badge.append(&gtk::Image::builder().icon_name("dialog-error-symbolic").css_classes(["error-text"]).hexpand(true).tooltip_text(t("Failed")).build()),
@@ -305,13 +311,13 @@ fn downloads_list(win: &Window, mine: Vec<downloads::Entry>) -> gtk::Widget {
             let tx = gtk::Box::new(gtk::Orientation::Vertical, 4);
             tx.set_hexpand(true);
             tx.set_valign(gtk::Align::Center);
-            tx.append(&gtk::Label::builder().label(&e.song.title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
+            tx.append(&gtk::Label::builder().label(&e.song.title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
             let status = match e.status {
                 downloads::Status::Failed => e.error.clone().unwrap_or_else(|| t("Failed").into()),
                 downloads::Status::Running => format!("{}%", (e.progress * 100.0) as i64),
                 _ => if wifi_only { t("Waiting for Wi-Fi").into() } else { t("Waiting").into() },
             };
-            tx.append(&gtk::Label::builder().label(status).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", if e.status == downloads::Status::Failed { "error-text" } else { "dim-label" }]).build());
+            tx.append(&gtk::Label::builder().label(status).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", if e.status == downloads::Status::Failed { "error-text" } else { "dim-label" }]).build());
             if e.status == downloads::Status::Running {
                 tx.append(&widgets::progress(e.progress, "accent"));
             }
@@ -347,12 +353,18 @@ fn downloads_list(win: &Window, mine: Vec<downloads::Entry>) -> gtk::Widget {
 }
 
 /// "Can't open your saved data": nothing was deleted; try again, or start empty (keeping it aside).
+/// While the keyring only doesn't answer nothing is known about it: then there is no "Start empty".
 pub fn unreadable_view(win: &Window) -> gtk::Widget {
+    let silent = downloads::silent() || crate::api::local::silent();
     let w = win.clone();
     let s = widgets::empty_with_button(
         "system-lock-screen-symbolic",
-        t("Can't open your saved data"),
-        Some(t("The list of your downloads, and the favourites and playlists of music on this phone, are stored encrypted on this phone, and the key that opens them is missing from the phone's secure storage or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.")),
+        if silent { t("Waiting for the keyring") } else { t("Can't open your saved data") },
+        Some(if silent {
+            t("This phone's keyring isn't answering, and it keeps the key to the list of your downloads, and the favourites and playlists of music on this phone. Nothing is lost: NaviCtrl goes on by itself when the keyring answers.")
+        } else {
+            t("The list of your downloads, and the favourites and playlists of music on this phone, are stored encrypted on this phone, and the key that opens them is missing from the phone's secure storage or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.")
+        }),
         t("Try again"),
         move || {
             let w2 = w.clone();
@@ -366,6 +378,9 @@ pub fn unreadable_view(win: &Window) -> gtk::Widget {
             });
         },
     );
+    if silent {
+        return s.upcast();
+    }
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
     col.append(&s);
     let empty = gtk::Button::builder().label(t("Start empty")).css_classes(["flat", "dim-label"]).halign(gtk::Align::Center).margin_bottom(16).build();
@@ -415,7 +430,7 @@ fn shares_list(win: &Window, list: Vec<Share>) -> gtk::Widget {
     for sh in list {
         let b = gtk::Button::builder().css_classes(["list-button"]).build();
         let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        col.append(&gtk::Label::builder().label(sh.title()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+        col.append(&gtk::Label::builder().label(sh.title()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
         col.append(&gtk::Label::builder().label(&sh.url).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
         let exp = fmt::iso_to_epoch_ms(sh.expires.as_deref());
         let expired = exp.is_some_and(|e| e < now);
@@ -425,7 +440,7 @@ fn shares_list(win: &Window, list: Vec<Share>) -> gtk::Widget {
             Some(_) => f("Until {a0}", &[("a0", &fmt::date(sh.expires.as_deref()).unwrap_or_default())]),
         };
         let visits = p("{n} visit", "{n} visits", sh.visit_count, &[]);
-        col.append(&gtk::Label::builder().label(format!("{expiry}  ·  {visits}")).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", if expired { "error-text" } else { "dim-label" }]).build());
+        col.append(&gtk::Label::builder().label(format!("{expiry}  ·  {visits}")).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "caption", if expired { "error-text" } else { "dim-label" }]).build());
         b.set_child(Some(&col));
         let w = win.clone();
         b.connect_clicked(move |_| share_sheet(&w, &sh));

@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use super::api_err;
 use super::models::*;
-use crate::data::sealed::{Read, Sealed};
+use crate::data::sealed::{Key, Read, Sealed};
 use crate::i18n::t;
 
 /// Never resolved: `.invalid` can't exist on the internet.
@@ -283,11 +283,27 @@ fn with_store<T>(f: impl FnOnce(&mut Store) -> T) -> T {
     f(s)
 }
 
-fn load(s: &mut Store) -> State {
-    if let Some(st) = &s.state {
+/// What the keyring says about the key of the file. None: not asked, for the file was read already. Asked before
+/// [STORE] is locked, or the window would wait along. (That the state is there can't end in "the key is gone": it is
+/// only ever dropped and read again under one lock, and None is never taken for an answer.)
+fn key() -> Option<Key> {
+    if with_store(|s| s.read()) { None } else { Some(Sealed::ask(&state_file())) }
+}
+
+impl Store {
+    /// The file was read. Not while the keyring didn't answer: its next answer counts at once.
+    fn read(&self) -> bool {
+        self.state.is_some() && !self.file.silent
+    }
+}
+
+fn load(s: &mut Store, key: &Option<Key>) -> State {
+    if let Some(st) = &s.state
+        && (s.read() || key.is_none())
+    {
         return st.clone();
     }
-    let st = match s.file.read() {
+    let st = match s.file.read(key.as_ref().unwrap_or(&Err(()))) {
         Read::Ok(b) => s.file.parse(&b),
         _ => State::default(),
     };
@@ -296,46 +312,71 @@ fn load(s: &mut Store) -> State {
 }
 
 fn state() -> State {
-    with_store(load)
+    let key = key();
+    with_store(|s| load(s, &key))
 }
 
-fn change(f: impl FnOnce(&mut State)) {
+/// Changes what is kept here. An error when it couldn't be saved: then nothing is changed, for what looks done must
+/// not be gone after the next start.
+fn change(f: impl FnOnce(&mut State)) -> Result<()> {
+    let key = key();
+    // Never over a file that couldn't be opened, nor a new key for it.
+    let refused = |s: &Store| api_err(0, if s.file.silent { no_answer() } else { t("Can't open your saved data") });
     with_store(|s| {
-        let mut st = load(s);
-        // Never over a file that couldn't be opened.
+        load(s, &key);
+        if s.file.unreadable { refused(s) } else { Ok(()) }
+    })?;
+    let to_write = Sealed::ask_to_write();
+    with_store(|s| {
+        let before = load(s, &key);
         if s.file.unreadable {
-            return;
+            return refused(s);
         }
+        let mut st = before;
         f(&mut st);
-        if let Ok(j) = serde_json::to_vec(&st) {
-            s.file.write(&j);
+        if s.file.write_by(&serde_json::to_vec(&st)?, &to_write) {
+            s.state = Some(st);
+            return Ok(());
         }
-        s.state = Some(st);
-    });
+        api_err(0, if to_write.is_err() { no_answer() } else { t("This couldn't be saved. Is this phone's storage full?") })
+    })
+}
+
+fn no_answer() -> &'static str {
+    t("This phone's keyring didn't answer, so this couldn't be saved. Try again.")
 }
 
 /// The saved favourites, ratings, play counts and playlists can't be opened.
 pub fn unreadable() -> bool {
+    let key = key();
     with_store(|s| {
-        load(s);
+        load(s, &key);
         s.file.unreadable
     })
 }
 
-/// "Try again": reads the file once more.
+/// [unreadable] only because the keyring doesn't answer.
+pub fn silent() -> bool {
+    with_store(|s| s.file.silent)
+}
+
+/// "Try again": reads the file once more. The keyring may show its password question again.
 pub fn reload_state() {
+    crate::data::guard::ask_again();
+    let key = Some(Sealed::ask(&state_file()));
     with_store(|s| {
         s.state = None;
-        load(s);
+        load(s, &key);
     });
 }
 
 /// The keyring didn't answer when this file was read or written: once more. True: it still doesn't.
 pub fn again() -> bool {
+    let key = Some(Sealed::ask(&state_file()));
     with_store(|s| {
         if s.file.silent {
             s.state = None;
-            load(s);
+            load(s, &key);
         } else if s.file.unsaved()
             && let Some(Ok(j)) = s.state.as_ref().map(serde_json::to_vec)
         {
@@ -352,10 +393,11 @@ pub fn waits() -> bool {
 
 /// "Start empty": the file that can't be opened is kept aside, the library starts without its extras.
 pub fn set_state_aside() {
+    let key = Some(Sealed::ask(&state_file()));
     with_store(|s| {
         s.state = None;
-        load(s);
-        if s.file.unreadable && s.file.set_aside() {
+        load(s, &key);
+        if s.file.unreadable && !s.file.silent && s.file.set_aside() {
             s.state = None;
         }
     });
@@ -632,7 +674,7 @@ pub fn rest(endpoint: &str, p: &[(String, String)]) -> Result<Value> {
                         st.starred.remove(&id);
                     }
                 }
-            });
+            })?;
             ok(None, None)
         }
         "setRating" => {
@@ -644,14 +686,15 @@ pub fn rest(endpoint: &str, p: &[(String, String)]) -> Result<Value> {
                 } else {
                     st.ratings.insert(id, r);
                 }
-            });
+            })?;
             ok(None, None)
         }
         "scrobble" => {
             if q(p, "submission") != Some("false") {
                 let ids = qs(p, "id");
                 let now = now_ms();
-                change(|st| {
+                // (Only a count: not worth a message.)
+                let _ = change(|st| {
                     for id in ids {
                         *st.plays.entry(id.clone()).or_default() += 1;
                         st.last_played.insert(id, now);
@@ -690,7 +733,7 @@ pub fn rest(endpoint: &str, p: &[(String, String)]) -> Result<Value> {
                     st.playlists.push(pl);
                     st.next_playlist = n + 1;
                 }
-            });
+            })?;
             match made {
                 Some(pl) => ok(Some("playlist"), Some(v(&playlist_of(&pl, &list, &state(), true)))),
                 None => api_err(70, t("Not found")),
@@ -714,12 +757,12 @@ pub fn rest(endpoint: &str, p: &[(String, String)]) -> Result<Value> {
                     pl.songs = pl.songs.iter().enumerate().filter(|(i, _)| !remove.contains(i)).map(|(_, s)| s.clone()).chain(add.iter().cloned()).collect();
                     pl.changed = now;
                 }
-            });
+            })?;
             ok(None, None)
         }
         "deletePlaylist" => {
             let id = q(p, "id").unwrap_or("").to_string();
-            change(|st| st.playlists.retain(|pl| pl.id != id));
+            change(|st| st.playlists.retain(|pl| pl.id != id))?;
             ok(None, None)
         }
         "getLyricsBySongId" => ok(Some("lyricsList"), Some(json!({ "structuredLyrics": [] }))),

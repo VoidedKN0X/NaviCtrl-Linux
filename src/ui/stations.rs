@@ -7,7 +7,7 @@ use crate::api::models::{RadioStation, Song};
 use crate::data::accounts;
 use crate::i18n::t;
 use crate::music::{self, radio};
-use crate::ui::list::{Row, RowList, bottom_space};
+use crate::ui::list::{Row, RowList, under_bars};
 use crate::ui::rows::SongCtx;
 use crate::ui::widgets;
 use crate::ui::window::Window;
@@ -23,11 +23,13 @@ fn station_row(s: &RadioStation) -> gtk::Widget {
     let tx = gtk::Box::new(gtk::Orientation::Vertical, 2);
     tx.set_valign(gtk::Align::Center);
     tx.set_hexpand(true);
-    let name = gtk::Label::builder().label(radio::name(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["song-title"]).build();
+    tx.set_margin_end(18);
+    let name = gtk::Label::builder().label(radio::name(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["song-title"]).build();
     tx.append(&name);
     let host = radio::host(s);
     let sub = if radio::not_encrypted(s) { format!("{host}  ·  {}", t("not encrypted")) } else { host };
-    tx.append(&gtk::Label::builder().label(sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["mono", "dim-label", "caption"]).build());
+    // (It wraps: cut in the middle, "not encrypted" read as "encrypted" in large text.)
+    tx.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label", "caption"]).build());
     r.append(&tx);
     let b = gtk::Button::builder().css_classes(["list-button"]).child(&r).build();
     let s2 = s.clone();
@@ -71,7 +73,7 @@ pub fn open(win: &Window) {
                 .css_classes(["dim-label", "caption"])
                 .build();
             rows.push(Row::Widget(note.upcast()));
-            rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+            rows.push(Row::Widget(under_bars()));
             RowList::new(&w, rows, vec![], SongCtx::default(), None).scroller.clone().upcast()
         },
     );

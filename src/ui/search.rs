@@ -10,7 +10,7 @@ use gtk::glib;
 use crate::data::accounts;
 use crate::i18n::t;
 use crate::rt;
-use crate::ui::list::{Row, RowList, bottom_space};
+use crate::ui::list::{Row, RowList, under_bars};
 use crate::ui::rows::{self, SongCtx};
 use crate::ui::widgets;
 use crate::ui::window::Window;
@@ -34,7 +34,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             stack.set_visible_child_name("content");
         }
     };
-    set(widgets::empty("system-search-symbolic", t("Search your library"), Some(t("Find any song, album or artist on your server."))).upcast());
+    set(widgets::above_bars(widgets::empty("system-search-symbolic", t("Search your library"), Some(t("Find any song, album or artist on your server.")))).upcast());
     let generation = Rc::new(Cell::new(0u64));
     let pulse: Rc<Cell<Option<glib::SourceId>>> = Rc::new(Cell::new(None));
     let w = win.clone();
@@ -46,7 +46,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             busy.set_visible(false);
             // A pulsed bar keeps animating (and the frame clock running) even hidden.
             busy.set_fraction(0.0);
-            set(widgets::empty("system-search-symbolic", t("Search your library"), Some(t("Find any song, album or artist on your server."))).upcast());
+            set(widgets::above_bars(widgets::empty("system-search-symbolic", t("Search your library"), Some(t("Find any song, album or artist on your server.")))).upcast());
             return;
         }
         let Some(c) = accounts::client() else { return };
@@ -72,8 +72,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 id.remove();
             }
             match r {
-                Err(e) => set(widgets::empty("edit-find-symbolic", t("Search failed"), Some(&crate::ui::util::humanize(&e))).upcast()),
-                Ok(r) if r.song.is_empty() && r.album.is_empty() && r.artist.is_empty() => set(widgets::empty("edit-find-symbolic", t("Nothing found"), Some(t("Try fewer or different words."))).upcast()),
+                Err(e) => set(widgets::above_bars(widgets::empty("edit-find-symbolic", t("Search failed"), Some(&crate::ui::util::humanize(&e)))).upcast()),
+                Ok(r) if r.song.is_empty() && r.album.is_empty() && r.artist.is_empty() => set(widgets::above_bars(widgets::empty("edit-find-symbolic", t("Nothing found"), Some(t("Try fewer or different words.")))).upcast()),
                 Ok(r) => {
                     let mut rows = vec![];
                     if !r.artist.is_empty() {
@@ -88,7 +88,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
                         rows.push(Row::Widget(rows::section(t("Songs")).upcast()));
                         rows.extend((0..r.song.len()).map(Row::Song));
                     }
-                    rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+                    rows.push(Row::Widget(under_bars()));
                     let songs = r.song.clone();
                     let ctx = SongCtx { on_play: Rc::new(move |i| crate::music::play(songs.clone(), i)), ..Default::default() };
                     let list = RowList::new(&w, rows, r.song.into_iter().map(Some).collect(), ctx, None);

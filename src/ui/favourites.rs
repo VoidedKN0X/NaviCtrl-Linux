@@ -11,13 +11,13 @@ use crate::api::models::Starred;
 use crate::data::{accounts, stars};
 use crate::i18n::t;
 use crate::rt;
-use crate::ui::list::{Row, RowList, bottom_space};
+use crate::ui::list::{Row, RowList, under_bars};
 use crate::ui::rows::{self, SongCtx};
 use crate::ui::widgets;
 use crate::ui::window::Window;
 
 fn nothing(body: &str) -> gtk::Widget {
-    widgets::empty("emote-love-symbolic", t("Nothing here yet"), Some(body)).upcast()
+    widgets::above_bars(widgets::empty("emote-love-symbolic", t("Nothing here yet"), Some(body))).upcast()
 }
 
 pub fn tab(win: &Window) -> gtk::Widget {
@@ -40,7 +40,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
                     let (a, b, c) = (songs.clone(), songs.clone(), songs.clone());
                     let mut rows = vec![Row::Widget(rows::play_shuffle(move || crate::music::play(a.clone(), 0), move || crate::music::shuffle(b.clone())).upcast())];
                     rows.extend((0..songs.len()).map(Row::Song));
-                    rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+                    rows.push(Row::Widget(under_bars()));
                     let ctx = SongCtx { on_play: Rc::new(move |i| crate::music::play(c.clone(), i)), ..Default::default() };
                     RowList::new(&w, rows, songs.into_iter().map(Some).collect(), ctx, None).scroller.clone().upcast()
                 }
@@ -48,7 +48,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 2 if s.artist.is_empty() => nothing(t("Favourite artists show up here.")),
                 n => {
                     let mut rows: Vec<Row> = if n == 1 { s.album.iter().map(|a| Row::Widget(rows::album_row(&w, a))).collect() } else { s.artist.iter().map(|a| Row::Widget(rows::artist_row(&w, a))).collect() };
-                    rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+                    rows.push(Row::Widget(under_bars()));
                     RowList::new(&w, rows, vec![], SongCtx::default(), None).scroller.clone().upcast()
                 }
             };
@@ -88,11 +88,11 @@ pub fn tab(win: &Window) -> gtk::Widget {
                             stack.remove(&c);
                         }
                         stack.add_named(
-                            &widgets::error_view(&e, move || {
+                            &widgets::above_bars(widgets::error_view(&e, move || {
                                 if let Some(r) = &retry {
                                     r(false)
                                 }
-                            }),
+                            })),
                             Some("content"),
                         );
                         stack.set_visible_child_name("content");

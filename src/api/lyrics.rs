@@ -456,7 +456,7 @@ fn read_cached(file: &PathBuf) -> Option<Cached> {
         return None;
     }
     let mut s = Sealed::new(file.clone());
-    match s.read() {
+    match s.read_asking() {
         Read::Ok(b) => serde_json::from_slice(&b).ok(),
         Read::Unreadable if s.silent => None,
         // Only a cache: an entry that can't be opened goes, and the song is looked up again.

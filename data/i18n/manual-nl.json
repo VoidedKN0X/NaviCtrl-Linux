@@ -43,6 +43,8 @@
 "Delete and reset": "Wissen en resetten",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
 "Something went wrong": "Er ging iets mis",
+"This phone's keyring isn't answering, and it keeps the key to the list of your downloads, and the favourites and playlists of music on this phone. Nothing is lost: NaviCtrl goes on by itself when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel van de lijst van je downloads en de favorieten en afspeellijsten van muziek op deze telefoon. Er is niets verloren: NaviCtrl gaat vanzelf verder als de sleutelbos antwoordt.",
+"This phone's keyring didn't answer, so this couldn't be saved. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus dit kon niet worden opgeslagen. Probeer het opnieuw.",
 "Waiting for the keyring": "Wachten op de sleutelbos",
 "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and NaviCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en NaviCtrl gaat vanzelf verder zodra die antwoordt.",
 "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",

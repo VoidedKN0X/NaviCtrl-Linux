@@ -14,7 +14,7 @@ use crate::api::models::{Song, SongSort};
 use crate::data::{accounts, downloads, prefs};
 use crate::i18n::{p, t};
 use crate::rt;
-use crate::ui::list::{Row, RowList, bottom_space};
+use crate::ui::list::{Row, RowList, under_bars};
 use crate::ui::rows::SongCtx;
 use crate::ui::window::Window;
 use crate::ui::{fmt, widgets};
@@ -197,16 +197,16 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
                 match r {
                     Err(e) => {
                         let rb = rebuild.clone();
-                        let v = widgets::error_view(&e, move || {
+                        let v = widgets::above_bars(widgets::error_view(&e, move || {
                             if let Some(f) = &rb {
                                 f()
                             }
-                        });
+                        }));
                         stack.add_named(&v, Some("message"));
                         stack.set_visible_child_name("message");
                     }
                     Ok((_, 0)) => {
-                        stack.add_named(&widgets::empty("folder-music-symbolic", t("No songs yet"), Some(t("Once Navidrome has scanned your music, every song shows up here."))), Some("message"));
+                        stack.add_named(&widgets::above_bars(widgets::empty("folder-music-symbolic", t("No songs yet"), Some(t("Once Navidrome has scanned your music, every song shows up here.")))), Some("message"));
                         stack.set_visible_child_name("message");
                     }
                     Ok((first, total)) => {
@@ -219,7 +219,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
                         let header = hero(t("Songs"), total, sort, asc, (t("Shuffle all"), Box::new(crate::music::shuffle_all)), Box::new(move || crate::music::play_song_list(sort, asc, 0)));
                         let mut rows = vec![Row::Widget(header)];
                         rows.extend((0..total).map(Row::Song));
-                        rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+                        rows.push(Row::Widget(under_bars()));
                         let need: Rc<dyn Fn(usize)> = {
                             let (w, pager) = (w.clone(), pager.clone());
                             Rc::new(move |i: usize| {
@@ -343,7 +343,7 @@ fn show_downloaded(win: &Window, stack: &gtk::Stack, sort: SongSort, asc: bool) 
             let header = hero(t("Downloaded"), n, sort, asc, (t("Shuffle"), Box::new(move || crate::music::shuffle(s1.clone()))), Box::new(move || crate::music::play(s2.clone(), 0)));
             let mut rows = vec![Row::Widget(header)];
             rows.extend((0..n).map(Row::Song));
-            rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+            rows.push(Row::Widget(under_bars()));
             let s3 = songs.clone();
             let ctx = SongCtx { on_play: Rc::new(move |i| crate::music::play(s3.clone(), i)), ..Default::default() };
             let list = RowList::new(win, rows, songs.into_iter().map(Some).collect(), ctx, None);
@@ -400,8 +400,8 @@ fn sort_sheet(win: &Window) {
     chips.set_margin_start(10);
     body.append(&chips);
     let tv = adw::ToolbarView::new();
-    tv.add_top_bar(&adw::HeaderBar::new());
-    tv.set_content(Some(&body));
+    tv.add_top_bar(&widgets::sheet_bar(t("Sort songs by")));
+    tv.set_content(Some(&widgets::sheet_scroll(&body)));
     d.set_child(Some(&tv));
     d.present(Some(win.widget()));
 }

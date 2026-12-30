@@ -7,7 +7,8 @@
 
 use super::guard::Secret;
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
 
 use aes_gcm::aead::{Aead, KeyInit};
 use base64::Engine;
@@ -38,12 +39,10 @@ async fn keyring_within(wait: std::time::Duration, kind: &str, what: Secret) -> 
 
 /// Runs `fut` to completion from any thread (the GTK main thread or a Tokio worker).
 fn block<T: Send + 'static>(fut: impl std::future::Future<Output = T> + Send + 'static) -> T {
-    if tokio::runtime::Handle::try_current().is_ok() {
-        // A runtime of its own: the shared one may have every worker waiting on the keyring.
-        std::thread::spawn(move || tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime").block_on(fut)).join().expect("keyring thread")
-    } else {
-        crate::rt::rt().block_on(fut)
-    }
+    // Always a runtime of its own: every worker of the shared one may be waiting for this very answer, and with none left
+    // to look after its connections and timers it would never come.
+    let run = move || tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime").block_on(fut);
+    if tokio::runtime::Handle::try_current().is_ok() { std::thread::spawn(run).join().expect("keyring thread") } else { run() }
 }
 
 static GETTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -55,17 +54,48 @@ pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
 
 /// Like [get], but a keyring that didn't answer (Err) isn't the same as one that has no such key (None).
 pub fn find(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
-    find_within(kind, create, WAIT)
+    // (Off the main thread as long as the keyring's own question may stay up: its password may be typed late.)
+    let (wait, until) = if on_main() { (WAIT, Some(Instant::now() + WAIT)) } else { (10 * WAIT, None) };
+    look_up(kind, create, wait, until)
 }
 
-/// [find], giving up after `wait` per question (the caller may hold the screen up).
+/// The turn for a lookup; another one may have it as long as the keyring says nothing. None: not before `until`.
+fn turn(until: Option<Instant>) -> Option<MutexGuard<'static, ()>> {
+    let Some(t) = until else { return Some(GETTING.lock().unwrap_or_else(|e| e.into_inner())) };
+    loop {
+        match GETTING.try_lock() {
+            Ok(g) => return Some(g),
+            Err(TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(TryLockError::WouldBlock) if Instant::now() >= t => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
+}
+
+fn cached(kind: &str) -> Option<[u8; 32]> {
+    CACHE.lock().ok()?.as_ref()?.get(kind).copied()
+}
+
+fn on_main() -> bool {
+    std::thread::current().name() == Some("main")
+}
+
+/// [find], giving up after `wait`, waiting for another lookup included: something else waits for the caller.
 pub fn find_within(kind: &'static str, create: bool, wait: std::time::Duration) -> Result<Option<[u8; 32]>, ()> {
-    // One lookup at a time: two stores loading at once must not each make (and store) a key.
-    let _one_at_a_time = GETTING.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(k) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied())) {
+    look_up(kind, create, wait, Some(Instant::now() + wait))
+}
+
+/// `wait`: per question. `until`: for everything together.
+fn look_up(kind: &'static str, create: bool, wait: Duration, until: Option<Instant>) -> Result<Option<[u8; 32]>, ()> {
+    if let Some(k) = cached(kind) {
         return Ok(Some(k));
     }
-    let key = block(async move {
+    // One lookup at a time: two stores loading at once must not each make (and store) a key.
+    let _one_at_a_time = turn(until).ok_or(())?;
+    if let Some(k) = cached(kind) {
+        return Ok(Some(k));
+    }
+    let look = async move {
         // A keyring that didn't answer is never taken for "no key yet": making a new key then would
         // replace the one everything on disk is sealed with. Nor is an item that isn't a key of ours.
         if let Some(s) = keyring_within(wait, kind, Secret::GetKey).await.ok_or(())? {
@@ -84,6 +114,12 @@ pub fn find_within(kind: &'static str, create: bool, wait: std::time::Duration) 
             return Err(());
         }
         Ok(Some(k))
+    };
+    let key = block(async move {
+        match until {
+            Some(t) => tokio::time::timeout(t.saturating_duration_since(Instant::now()), look).await.unwrap_or(Err(())),
+            None => look.await,
+        }
     })?;
     if let (Some(key), Ok(mut c)) = (key, CACHE.lock()) {
         c.get_or_insert_with(HashMap::new).insert(kind, key);
@@ -146,4 +182,42 @@ pub fn decrypt_secret(enc: &str) -> String {
     }
     let Some(key) = get(CREDENTIALS, false) else { return String::new() };
     unb64(enc).and_then(|d| open(&key, &d)).and_then(|p| String::from_utf8(p).ok()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_answer_comes_while_every_worker_waits() {
+        use std::time::Duration;
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        let rx = std::sync::Arc::new(std::sync::Mutex::new(rx));
+        for _ in 0..8 {
+            let rx = rx.clone();
+            crate::rt::rt().spawn(async move {
+                let _ = rx.lock().unwrap_or_else(|e| e.into_inner()).recv();
+            });
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        let (done, answer) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            done.send(super::block(async {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                1u8
+            }))
+        });
+        let got = answer.recv_timeout(Duration::from_secs(5));
+        drop(tx);
+        assert_eq!(got, Ok(1));
+    }
+
+    #[test]
+    fn waiting_for_another_lookup_ends() {
+        let held = super::turn(None).unwrap();
+        let t = std::time::Instant::now();
+        let other = std::thread::spawn(move || super::turn(Some(t + std::time::Duration::from_millis(200))).is_none());
+        assert!(other.join().unwrap());
+        assert!(t.elapsed() < std::time::Duration::from_secs(5));
+        drop(held);
+        assert!(super::turn(Some(std::time::Instant::now() + std::time::Duration::from_secs(5))).is_some());
+    }
 }

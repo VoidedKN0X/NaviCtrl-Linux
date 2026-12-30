@@ -274,6 +274,10 @@ impl Window {
                 gtk::glib::timeout_future(std::time::Duration::from_millis(500)).await;
             }
             let _ = gtk::gio::spawn_blocking(crate::api::local::unreadable).await;
+            if crate::api::local::silent() {
+                // (Asked again from now on; the downloads may have been readable, or none yet.)
+                crate::data::downloads::wake();
+            }
             // (Not under the lock: it is told after unlocking.)
             if crate::data::lock::enabled() && !crate::data::lock::is_open() {
                 return;

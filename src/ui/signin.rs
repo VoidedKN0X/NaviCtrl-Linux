@@ -23,6 +23,7 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     col.append(&gtk::Label::builder().label(if adding { t("Add a server") } else { "NaviCtrl" }).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["display-title"]).build());
     col.append(&gtk::Label::builder().label(t("Sign in to your Navidrome server with the address you'd open in a browser.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
     let busy = adw::Spinner::builder().visible(false).halign(gtk::Align::Center).build();
+    let mut retry = None;
     if let Some(why) = accounts::why_signed_out().filter(|_| !adding) {
         col.append(&gtk::Label::builder().label(why).xalign(0.0).wrap(true).css_classes(["error-text"]).build());
         if accounts::can_try_again() {
@@ -32,13 +33,14 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
                 b.set_sensitive(false);
                 let (b, w, signing) = (b.clone(), w.clone(), signing.clone());
                 rt::spawn_local(async move {
-                    if accounts::try_again(|| b.is_mapped() && !signing.is_visible()).await {
+                    if accounts::try_again(true, || b.is_mapped() && !signing.is_visible()).await {
                         w.show_main();
                     }
                     b.set_sensitive(true);
                 });
             });
             col.append(&again);
+            retry = Some(again);
         }
     }
     let fields = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_top(8).build();
@@ -50,6 +52,28 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     fields.append(&address);
     fields.append(&user);
     fields.append(&pass);
+    // It goes on by itself when the keyring answers, unless you are filling in the page.
+    if let Some(again) = retry {
+        let (again, busy, w) = (again.downgrade(), busy.downgrade(), win.clone());
+        let typed = [address.upcast_ref::<gtk::Editable>().downgrade(), user.upcast_ref::<gtk::Editable>().downgrade(), pass.upcast_ref::<gtk::Editable>().downgrade()];
+        rt::spawn_local(async move {
+            let mut pause = 3;
+            loop {
+                gtk::glib::timeout_future_seconds(pause).await;
+                if again.upgrade().is_none() {
+                    return;
+                }
+                let still = || {
+                    again.upgrade().is_some_and(|b| b.is_mapped()) && busy.upgrade().is_some_and(|b| !b.is_visible()) && typed.iter().all(|e| e.upgrade().is_some_and(|e| e.text().is_empty()))
+                };
+                if accounts::try_again(false, still).await {
+                    w.show_main();
+                    return;
+                }
+                pause = (pause * 2).min(30);
+            }
+        });
+    }
     col.append(&fields);
     let hint = gtk::Label::builder().label("music.example.com").xalign(0.0).css_classes(["mono", "dim-label", "caption"]).margin_start(12).build();
     col.append(&hint);

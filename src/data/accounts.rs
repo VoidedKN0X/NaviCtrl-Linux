@@ -215,8 +215,11 @@ pub fn why_signed_out() -> Option<&'static str> {
 
 /// The saved sign-in once more, after a keyring that didn't answer. True: something has changed, so the page is made anew.
 /// `still`: the page that asked is still there and nobody is signing in on it.
-pub async fn try_again(still: impl Fn() -> bool) -> bool {
-    crate::data::guard::ask_again();
+/// `asked`: you asked for it, so the keyring may show its password question again.
+pub async fn try_again(asked: bool, still: impl Fn() -> bool) -> bool {
+    if asked {
+        crate::data::guard::ask_again();
+    }
     // (Off the main thread: it can take its time. The key is kept, so that nothing is asked below.)
     let answers = gtk::gio::spawn_blocking(|| keys::find(keys::CREDENTIALS, false).is_ok()).await.unwrap_or(false);
     // (Locked meanwhile, the unlock does it; signed in meanwhile, that stays.)
@@ -235,8 +238,8 @@ pub fn can_try_again() -> bool {
 fn activate(acc: &Account, client: Option<Client>) {
     let (mut unread, mut silent) = (None, false);
     let c = client.or_else(|| {
-        // (Asked once: a keyring that doesn't answer takes its time.)
-        let password = match keys::find(keys::CREDENTIALS, false) {
+        // (Asked once and not for long: the window isn't there yet. The sign-in page asks on.)
+        let password = match keys::find_within(keys::CREDENTIALS, false, std::time::Duration::from_secs(2)) {
             Err(()) if !acc.password_enc.is_empty() => {
                 unread = Some(t("This phone's keyring doesn't answer, so the saved sign-in can't be read now. Try again in a moment."));
                 silent = true;

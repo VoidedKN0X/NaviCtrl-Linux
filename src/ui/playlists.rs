@@ -11,7 +11,7 @@ use crate::api::models::Playlist;
 use crate::data::accounts;
 use crate::i18n::{f, p, t};
 use crate::rt;
-use crate::ui::list::{Row, RowList, bottom_space};
+use crate::ui::list::{Row, RowList, under_bars};
 use crate::ui::rows::{self, SongCtx};
 use crate::ui::window::Window;
 use crate::ui::{fmt, images, widgets};
@@ -101,15 +101,15 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
                 }
                 let retry = me.borrow().clone();
                 let view: gtk::Widget = match r {
-                    Err(e) => widgets::error_view(&e, move || {
+                    Err(e) => widgets::above_bars(widgets::error_view(&e, move || {
                         if let Some(r) = &retry {
                             r(false)
                         }
-                    })
+                    }))
                     .upcast(),
                     Ok(lists) if lists.is_empty() => {
                         let w2 = w.clone();
-                        widgets::empty_with_button("view-list-bullet-symbolic", t("No playlists yet"), Some(t("Make one here, or use Add to playlist in any song's menu.")), t("New playlist"), move || new_playlist(&w2)).upcast()
+                        widgets::above_bars(widgets::empty_with_button("view-list-bullet-symbolic", t("No playlists yet"), Some(t("Make one here, or use Add to playlist in any song's menu.")), t("New playlist"), move || new_playlist(&w2))).upcast()
                     }
                     Ok(lists) => {
                         let count = widgets::label(&p("{n} playlist", "{n} playlists", lists.len() as i64, &[]));
@@ -117,7 +117,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Vec<gtk::Widget>) {
                         count.set_margin_bottom(8);
                         let mut rows = vec![Row::Widget(count.upcast())];
                         rows.extend(lists.iter().map(|pl| Row::Widget(playlist_row(&w, pl, &user))));
-                        rows.push(Row::Widget(bottom_space(widgets::BOTTOM_CLEARANCE + 70)));
+                        rows.push(Row::Widget(under_bars()));
                         let list = RowList::new(&w, rows, vec![], SongCtx::default(), None);
                         if let Some(r) = me.borrow().clone() {
                             crate::ui::pull::on_pull(&list.scroller, move || r(true));
