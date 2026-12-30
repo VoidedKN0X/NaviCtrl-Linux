@@ -805,7 +805,7 @@ pub fn cover_bytes(spec: &str) -> Result<Vec<u8>> {
             }
         }
     }
-    let Some(raw) = raw else { return api_err(404, t("Not found")) };
+    let Some(raw) = raw.filter(|b| crate::picsize::sent_opens(b)) else { return api_err(404, t("Not found")) };
     // Scaled down, so a thumbnail never holds a full-size picture in memory.
     use gtk::gdk_pixbuf::prelude::*;
     let loader = gtk::gdk_pixbuf::PixbufLoader::new();

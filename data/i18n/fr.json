@@ -67,7 +67,6 @@
 "Couldn't save the PIN. Try again.": "Impossible d'enregistrer le code PIN. Réessayez.",
 "Couldn't save the file": "Impossible d'enregistrer le fichier",
 "Couldn't set up fingerprint unlock": "Impossible de configurer le déverrouillage par empreinte",
-"Couldn't show the screen lock prompt": "Impossible d'afficher le verrouillage d'écran",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Impossible de déverrouiller avec votre empreinte. Utilisez votre code PIN.",
 "Create": "Créer",
 "Created {a0}": "{a0} créée",
@@ -469,5 +468,7 @@
 "Downloads: some songs may be missing from the list. Download them again.": "Téléchargements : des morceaux peuvent manquer dans la liste. Téléchargez-les à nouveau.",
 "Music on this phone: some favourites, ratings, play counts or playlists may be missing.": "Musique sur ce téléphone : des favoris, des notes, des nombres d'écoutes ou des playlists peuvent manquer.",
 "Still signed in: this couldn't be saved. Is this phone's storage full?": "Toujours connecté : impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?",
-"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé."
 }

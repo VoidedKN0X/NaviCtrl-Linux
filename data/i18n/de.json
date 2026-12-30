@@ -67,7 +67,6 @@
 "Couldn't save the PIN. Try again.": "PIN konnte nicht gespeichert werden. Versuche es erneut.",
 "Couldn't save the file": "Datei konnte nicht gespeichert werden",
 "Couldn't set up fingerprint unlock": "Entsperren per Fingerabdruck konnte nicht eingerichtet werden",
-"Couldn't show the screen lock prompt": "Displaysperre konnte nicht angezeigt werden",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Entsperren mit Fingerabdruck fehlgeschlagen. Verwende deine PIN.",
 "Create": "Erstellen",
 "Created {a0}": "{a0} erstellt",
@@ -469,5 +468,7 @@
 "Downloads: some songs may be missing from the list. Download them again.": "Downloads: In der Liste können Titel fehlen. Lade sie erneut herunter.",
 "Music on this phone: some favourites, ratings, play counts or playlists may be missing.": "Musik auf diesem Telefon: Einige Favoriten, Bewertungen, Wiedergabezahlen oder Playlists können fehlen.",
 "Still signed in: this couldn't be saved. Is this phone's storage full?": "Noch angemeldet: Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
-"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?"
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
+"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht."
 }

@@ -118,6 +118,9 @@ pub async fn texture(url: String) -> Option<gdk::Texture> {
         Some(b)
     })
     .await?;
+    if !crate::picsize::sent_opens(&bytes) {
+        return None;
+    }
     let tex = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()?;
     remember(&url, &tex);
     Some(tex)

@@ -38,12 +38,13 @@ fn hero_header(art: Option<String>, icon: &str, title: &str, subtitle: Option<(&
     frame.set_size_request(260, 260);
     let clamp = adw::Clamp::builder().maximum_size(320).child(&frame).build();
     col.append(&clamp);
-    let t = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-1"]).margin_top(20).build();
+    let t = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 120_000) { 6 } else { 3 }).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-1"]).margin_top(20).build();
     col.append(&t);
     if let Some((s, on)) = subtitle.filter(|(s, _)| !s.is_empty()) {
         match on {
             Some(f) => {
-                let b = gtk::Button::builder().label(s).css_classes(["flat", "hero-link"]).halign(gtk::Align::Start).build();
+                let l = gtk::Label::builder().label(s).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build();
+                let b = gtk::Button::builder().child(&l).tooltip_text(s).css_classes(["flat", "hero-link"]).halign(gtk::Align::Start).build();
                 b.connect_clicked(move |_| f());
                 col.append(&b);
             }

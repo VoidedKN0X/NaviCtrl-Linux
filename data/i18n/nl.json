@@ -67,7 +67,6 @@
 "Couldn't save the PIN. Try again.": "De pincode opslaan is niet gelukt. Probeer opnieuw.",
 "Couldn't save the file": "Het bestand opslaan is niet gelukt",
 "Couldn't set up fingerprint unlock": "Ontgrendelen met vingerafdruk instellen is niet gelukt",
-"Couldn't show the screen lock prompt": "De schermvergrendeling kon niet getoond worden",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Ontgrendelen met je vingerafdruk is niet gelukt. Gebruik je pincode.",
 "Create": "Maken",
 "Created {a0}": "{a0} gemaakt",
@@ -469,5 +468,7 @@
 "Downloads: some songs may be missing from the list. Download them again.": "Downloads: er kunnen nummers in de lijst ontbreken. Download ze opnieuw.",
 "Music on this phone: some favourites, ratings, play counts or playlists may be missing.": "Muziek op deze telefoon: er kunnen favorieten, beoordelingen, afspeelaantallen of afspeellijsten ontbreken.",
 "Still signed in: this couldn't be saved. Is this phone's storage full?": "Nog aangemeld: dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
-"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
 }

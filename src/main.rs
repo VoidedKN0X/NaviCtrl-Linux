@@ -22,6 +22,7 @@ mod haptic;
 mod i18n;
 #[allow(dead_code)]
 mod intact;
+mod picsize;
 mod music;
 mod rt;
 mod saved;
