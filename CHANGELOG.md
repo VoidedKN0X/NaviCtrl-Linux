@@ -4,6 +4,22 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-30)
+
+**Turning the app lock off:** a sign-in that was saved at that very moment could be saved in the locked form and be lost, so the app asked to sign in again. What is saved while the lock goes off now stays readable, and if the lock stays on after all, everything is locked up again. (Seen in JellyCtrl on a PC with the phone's system; NaviCtrl worked the same way, but it wasn't seen there.)
+
+**Music that hangs:** when the server stopped sending just as you moved to another place in a song, NaviCtrl could wait at that place forever. Now it says that the song couldn't be loaded and goes on to the next one. Seen on a PC with the phone's system, with a made-up server that stops sending.
+
+**When a saved sign-in can't be read any more,** the address and your name are filled in already: only the password is missing.
+
+**Very large text:** the hints in empty fields get smaller letters instead of being cut off, and of tabs and filters the chosen one is always in view.
+
+**Screen readers:** the fields for signing in, searching and the settings are read out with their name.
+
+**German, French and Dutch:** numbers are written with a comma, and German dates with their dot ("29. Dez. 2026").
+
+Tested on a PC with the phone's system and a made-up server: 40 pages, menus and sheets, light and dark, in normal and in very large text, in English, German and French, upright and on its side, and with very long names; a sign-in saved while the app lock was being turned off, and with the lock staying on; a sign-in that can't be read any more, signed in to again; the keyring shut, refused, and opened later, with and without a PIN, and with the newer keyring service oo7, new and moved over; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; a song whose server stops sending while you move through it; 400 starts, half of them locked. On a Fairphone 6, with the same made-up server: the update from 1.0.25 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: a real Navidrome server, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.25 (2026-12-30)
 
 **Fixed: with the phone's keyring still shut, NaviCtrl 1.0.24 showed no window at all.** That is the case after a start of the phone without its password, for example unlocked by finger. Now the window is there within about 3 seconds and says that the saved sign-in can't be read yet; once the keyring is open, the sign-in and the downloads come back by themselves. Nothing you typed in the meantime is taken away.

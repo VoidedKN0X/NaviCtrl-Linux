@@ -88,6 +88,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.26" date="2026-12-30">
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.26</url>
+    </release>
     <release version="1.0.25" date="2026-12-30">
       <description>
         <p>That is the case after a start of the phone without its password, for example unlocked by finger. Now the window is there within about 3 seconds and says that the saved sign-in can't be read yet; once the keyring is open, the sign-in and the downloads come back by themselves. Nothing you typed in the meantime is taken away.</p>
