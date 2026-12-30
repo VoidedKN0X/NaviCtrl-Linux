@@ -46,7 +46,7 @@ Everything NaviCtrl for Android does, on a Linux phone:
 - **Background playback** with controls on Phosh's lock screen, in quick settings and on Bluetooth
   headsets (MPRIS). Closing the window keeps the music playing.
 - **Lyrics** from your server (OpenSubsonic structured lyrics or LRC), or, when it has none, from
-  [LRCLIB](https://lrclib.net) (can be turned off); every answer is kept on the phone, so each song
+  [LRCLIB](https://lrclib.net) (off until you turn it on); every answer is kept on the phone, so each song
   is looked up once (a "none found" is retried after a week, or with **Search again**).
 - **Your last queue comes back** after a restart, at the same song and position.
 - **Play queue sync between devices**: your queue, song and position are saved on your server (on
@@ -146,7 +146,7 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-NaviCtrl talks only to your own Navidrome or Subsonic servers, to LRCLIB for lyrics when your server has none, and to a radio station you tap. That station sees your phone's internet address and NaviCtrl's name and version, nothing of your account; stations without encryption are marked, and what you listen to there isn't saved or scrobbled. Sign-ins are kept in the phone's keyring; it has no analytics and writes no log files.
+NaviCtrl talks only to your own Navidrome or Subsonic servers, to LRCLIB (only once you turn it on) for lyrics your server doesn't have, and to a radio station you tap. That station sees your phone's internet address and NaviCtrl's name and version, nothing of your account; stations without encryption are marked, and what you listen to there isn't saved or scrobbled. Sign-ins are kept encrypted, with a key in the phone's keyring. It has no analytics and writes no log files.
 Developers: see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Security
