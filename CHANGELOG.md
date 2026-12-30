@@ -4,6 +4,20 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-30)
+
+**Fixed: with the phone's keyring still shut, NaviCtrl 1.0.24 showed no window at all.** That is the case after a start of the phone without its password, for example unlocked by finger. Now the window is there within about 3 seconds and says that the saved sign-in can't be read yet; once the keyring is open, the sign-in and the downloads come back by themselves. Nothing you typed in the meantime is taken away.
+
+**Fixed: with "Music on this phone", favourites, ratings and playlists could be lost.** When NaviCtrl was started while the keyring was still shut, everything you changed after that was shown but not saved, and was gone after the next start. Now NaviCtrl waits with your music until the keyring is open, and what can't be saved is no longer shown as done. The same goes for the list of downloads.
+
+**PIN:** typed while the keyring still asks for its password, it waits for the answer and says so, instead of failing.
+
+**On its side,** the last songs of a list, the sleep timer, the order "A to Z" and the settings of an equalizer band can be reached.
+
+**Very large text:** titles of pages keep their words whole, "Remove all" is a button with a bin, and texts that were cut can be read to their end, among them "not encrypted" with a radio station, the server's address and what is wrong with a download.
+
+Tested on a PC with the phone's system and a made-up server: 40 pages, menus and sheets, light and dark, in normal and in very large text, in English, German and French, upright and on its side; the keyring shut, refused, and opened after 25 seconds, with and without a PIN; music on the phone with favourites, ratings and playlists changed right after the keyring's answer and looked up after a restart; not tried by hand: a change that can't be saved, which only the app's own tests cover; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6, with the same made-up server: the update from 1.0.24 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: a real Navidrome server, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.24 (2026-12-30)
 
 A damaged picture could make the app stop responding: a cover on the server, or a picture inside a music file. It now shows the empty cover instead (seen on a PC with the phone's system, not on a phone). Large text: a long album title and the name of its artist get more lines. "Forgot PIN?" says so when your phone's password wasn't confirmed: nothing is deleted then. On its side, the page for your PIN starts at the top and goes back there after a wrong PIN, so you see "Wrong PIN".

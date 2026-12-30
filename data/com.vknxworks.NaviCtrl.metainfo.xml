@@ -88,6 +88,13 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.25" date="2026-12-30">
+      <description>
+        <p>That is the case after a start of the phone without its password, for example unlocked by finger. Now the window is there within about 3 seconds and says that the saved sign-in can't be read yet; once the keyring is open, the sign-in and the downloads come back by themselves. Nothing you typed in the meantime is taken away.</p>
+        <p>When NaviCtrl was started while the keyring was still shut, everything you changed after that was shown but not saved, and was gone after the next start. Now NaviCtrl waits with your music until the keyring is open, and what can't be saved is no longer shown as done. The same goes for the list of downloads.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/NaviCtrl-Linux/releases/tag/v1.0.25</url>
+    </release>
     <release version="1.0.24" date="2026-12-30">
       <description>
         <p>A damaged picture could make the app stop responding: a cover on the server, or a picture inside a music file. It now shows the empty cover instead (seen on a PC with the phone's system, not on a phone). Large text: a long album title and the name of its artist get more lines. "Forgot PIN?" says so when your phone's password wasn't confirmed: nothing is deleted then. On its side, the page for your PIN starts at the top and goes back there after a wrong PIN, so you see "Wrong PIN".</p>
