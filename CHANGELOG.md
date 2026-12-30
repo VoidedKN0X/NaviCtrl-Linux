@@ -4,6 +4,10 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-30)
+
+A damaged picture could make the app stop responding: a cover on the server, or a picture inside a music file. It now shows the empty cover instead (seen on a PC with the phone's system, not on a phone). Large text: a long album title and the name of its artist get more lines. "Forgot PIN?" says so when your phone's password wasn't confirmed: nothing is deleted then. On its side, the page for your PIN starts at the top and goes back there after a wrong PIN, so you see "Wrong PIN".
+
 ## v1.0.23 (2026-12-29)
 
 **Fixed: on an artist's page you can scroll with your finger on the text about the artist.** Before, the page stood still there and the text was marked instead. A tap on the text no longer marks anything or moves the page; with a mouse you can still mark and copy it. Tested on a PC with the phone's system, a finger on its screen and a made-up server, in normal and in very large text. On a Fairphone 6: the update from 1.0.22 with an app PIN, a wrong PIN, locking and unlocking, and the artist's page with its whole text open. Not tried: a real Navidrome server, a real finger on the phone.
