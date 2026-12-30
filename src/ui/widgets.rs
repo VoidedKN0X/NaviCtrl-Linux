@@ -403,6 +403,8 @@ pub fn confirm(win: &Window, title: &str, body: Option<&str>, confirm_label: &st
 pub fn prompt(win: &Window, title: &str, body: Option<&str>, initial: &str, placeholder: &str, confirm_label: &str, purpose: gtk::InputPurpose, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let e = gtk::Entry::builder().text(initial).placeholder_text(placeholder).input_purpose(purpose).activates_default(true).build();
+    crate::ui::hint::fits(&e);
+    crate::ui::widgets::said_as(&e, title);
     d.set_extra_child(Some(&e));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
@@ -588,6 +590,45 @@ pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static)
     b
 }
 
+/// The chosen chip is always in view, also one past the edge (large text, a page opened on it).
+fn keep_chosen_in_view(sc: &gtk::ScrolledWindow, chips: &gtk::Box) {
+    let show = {
+        let (sc, chips) = (sc.downgrade(), chips.downgrade());
+        Rc::new(move || {
+            let (Some(sc), Some(chips)) = (sc.upgrade(), chips.upgrade()) else { return };
+            let mut c = chips.first_child();
+            while let Some(w) = c {
+                if w.downcast_ref::<gtk::ToggleButton>().is_some_and(|b| b.is_active()) {
+                    if let Some(r) = w.compute_bounds(&chips) {
+                        let room = (chips.margin_start() + chips.margin_end()) as f32;
+                        sc.hadjustment().clamp_page(r.x() as f64, (r.x() + r.width() + room) as f64);
+                    }
+                    return;
+                }
+                c = w.next_sibling();
+            }
+        })
+    };
+    // (Laid out for the first time, or for another width.)
+    let s2 = show.clone();
+    sc.hadjustment().connect_changed(move |_| {
+        let s = s2.clone();
+        glib::idle_add_local_once(move || s());
+    });
+    let mut c = chips.first_child();
+    while let Some(w) = c {
+        if let Some(b) = w.downcast_ref::<gtk::ToggleButton>() {
+            let s = show.clone();
+            b.connect_toggled(move |b| {
+                if b.is_active() {
+                    s();
+                }
+            });
+        }
+        c = w.next_sibling();
+    }
+}
+
 /// A row of toggle chips, one per item, exactly one checked (server chips, filter chips).
 pub fn chips<T: Clone + PartialEq + 'static>(items: Vec<(T, String)>, selected: Option<T>, on: impl Fn(T) + 'static) -> gtk::ScrolledWindow {
     let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -614,7 +655,9 @@ pub fn chips<T: Clone + PartialEq + 'static>(items: Vec<(T, String)>, selected: 
         });
         b.append(&tb);
     }
-    gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).child(&b).build()
+    let sc = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).child(&b).build();
+    keep_chosen_in_view(&sc, &b);
+    sc
 }
 
 /// Runs `fut` on Tokio; its result goes to `ok` on the main loop, an error becomes a toast.
@@ -644,4 +687,15 @@ pub fn open_url(win: &Window, url: &str) {
     crate::ui::lock::expect_return();
     let launcher = gtk::UriLauncher::new(url);
     launcher.launch(Some(win.widget()), gtk::gio::Cancellable::NONE, |_| {});
+}
+
+/// The name of a field for a screen reader, where the field shows it as a hint only.
+pub fn said_as(e: &impl IsA<gtk::Editable>, name: &str) {
+    let e: &gtk::Editable = e.as_ref();
+    // (An entry has the focus itself; in an entry row it is the text in it, named by a label that may be empty.)
+    e.update_property(&[gtk::accessible::Property::Label(name)]);
+    if let Some(typed) = e.delegate().and_downcast::<gtk::Text>() {
+        typed.reset_relation(gtk::AccessibleRelation::LabelledBy);
+        typed.update_property(&[gtk::accessible::Property::Label(name)]);
+    }
 }

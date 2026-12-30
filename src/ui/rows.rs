@@ -424,7 +424,7 @@ pub fn add_to_playlist(win: &Window, songs: Vec<Song>) {
                 r.append(&a);
                 let tx = gtk::Box::new(gtk::Orientation::Vertical, 2);
                 tx.set_valign(gtk::Align::Center);
-                tx.append(&gtk::Label::builder().label(&pl.name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
+                tx.append(&gtk::Label::builder().label(&pl.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
                 tx.append(&gtk::Label::builder().label(fmt::songs(pl.song_count)).xalign(0.0).css_classes(["mono", "dim-label", "caption"]).build());
                 r.append(&tx);
                 let row = gtk::ListBoxRow::builder().child(&r).activatable(true).build();

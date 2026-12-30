@@ -24,7 +24,12 @@ pub fn bytes(b: i64) -> String {
         v /= 1024.0;
         i += 1;
     }
-    format!("{v:.1} {}", units[i])
+    decimal(&format!("{v:.1} {}", units[i]))
+}
+
+/// Uses the phone's decimal separator (a comma in Dutch, French and German).
+pub fn decimal(s: &str) -> String {
+    if crate::i18n::language() == "en" { s.to_string() } else { s.replace('.', ",") }
 }
 
 /// The server's dates ("2024-05-01T20:00:00.0000000Z", sometimes without a zone) as a date-time.

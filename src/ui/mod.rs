@@ -25,6 +25,7 @@ pub mod signin;
 pub mod songs;
 pub mod stations;
 pub mod util;
+pub mod hint;
 pub mod widgets;
 pub mod window;
 pub mod you;

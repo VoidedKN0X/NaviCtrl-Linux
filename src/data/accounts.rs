@@ -8,6 +8,7 @@
 
 use std::cell::RefCell;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 
 use serde::{Deserialize, Serialize};
 
@@ -182,6 +183,32 @@ fn password_of(acc: &Account) -> Option<String> {
     lock::open(&plain)
 }
 
+/// The app lock is being turned off: nothing may be sealed with it any more, as its key goes in a moment.
+static LEAVING: AtomicBool = AtomicBool::new(false);
+
+/// [LEAVING] for as long as this lives.
+pub struct Leaving;
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        LEAVING.store(false, SeqCst);
+    }
+}
+
+/// Every password stored without the lock, which is being turned off; a sign-in that is saved while this lives is too.
+/// Main thread, as every sign-in is saved there. Still on after it: [seal_unsealed].
+pub fn leave_lock() -> Leaving {
+    LEAVING.store(true, SeqCst);
+    let leaving = Leaving;
+    reencrypt(false);
+    leaving
+}
+
+/// Whether a password saved now is sealed.
+fn seal_now() -> bool {
+    lock::enabled() && !LEAVING.load(SeqCst)
+}
+
 /// Encrypts a password for saving: with the keyring key, and with the lock's key when it's on.
 fn store_password(password: &str, seal: bool) -> anyhow::Result<String> {
     let inner = if seal { lock::seal(password).ok_or_else(|| crate::ui::util::Message(t("Unlock NaviCtrl first.").into()))? } else { password.to_string() };
@@ -228,6 +255,16 @@ pub async fn try_again(asked: bool, still: impl Fn() -> bool) -> bool {
     }
     activate_saved();
     true
+}
+
+/// The address and user name of the saved account whose password can't be read any more, to sign in to anew.
+pub fn unreadable() -> Option<(String, String)> {
+    with(|s| {
+        s.unread.filter(|_| s.active.is_none() && !s.silent)?;
+        let saved = &s.stored;
+        let a = saved.accounts.iter().find(|a| Some(a.key()) == saved.active).or(saved.accounts.first())?;
+        Some((a.server_url.clone(), a.username.clone()))
+    })
 }
 
 /// It was the keyring that didn't answer: asking it again can help.
@@ -302,7 +339,7 @@ pub async fn sign_in(address: String, username: String, password: String) -> any
     .await;
     match result {
         Ok((info, admin)) => {
-            let account = Account { server_url: client.base_url.clone(), username: username.clone(), password_enc: store_password(&password, lock::enabled())?, server_version: info.server_version, is_admin: admin };
+            let account = Account { server_url: client.base_url.clone(), username: username.clone(), password_enc: store_password(&password, seal_now())?, server_version: info.server_version, is_admin: admin };
             save_and_activate(account.clone(), client);
             Ok(account)
         }
@@ -339,7 +376,7 @@ pub fn sign_in_local() -> anyhow::Result<Account> {
         return Ok(existing);
     }
     let client = Client::new(local::BASE_URL, local::USER, local::PASSWORD);
-    let account = Account { server_url: client.base_url.clone(), username: local::USER.into(), password_enc: store_password(local::PASSWORD, lock::enabled())?, server_version: None, is_admin: false };
+    let account = Account { server_url: client.base_url.clone(), username: local::USER.into(), password_enc: store_password(local::PASSWORD, seal_now())?, server_version: None, is_admin: false };
     save_and_activate(account.clone(), client);
     Ok(account)
 }
@@ -423,7 +460,7 @@ pub fn update_admin_flag(is_admin: bool) {
 
 /// With the lock on and open, seals any password still only keyring-encrypted.
 pub fn seal_unsealed() {
-    if !lock::enabled() || !lock::is_open() {
+    if !seal_now() || !lock::is_open() {
         return;
     }
     with(|s| {
@@ -521,6 +558,26 @@ mod tests {
         put_again(&mut st, updated);
         let left: Vec<_> = st.accounts.iter().map(|a| (a.username.as_str(), a.password_enc.as_str())).collect();
         assert_eq!(left, [("alice", "new"), ("carol", "other")]);
+    }
+
+    /// Turning the lock off: a password stored meanwhile isn't left behind sealed with a key that goes.
+    #[test]
+    fn a_password_saved_while_the_lock_goes_off_stays_readable() {
+        let _one = lock::ONE.lock().unwrap_or_else(|e| e.into_inner());
+        keys::remember(keys::CREDENTIALS, [3; 32]);
+        lock::on_with([5; 32]);
+        let sealed = |e: &str| lock::is_sealed(&keys::decrypt_secret(e));
+        let save = || store_password("first", seal_now()).unwrap();
+        assert!(sealed(&save()));
+        LEAVING.store(true, SeqCst);
+        let leaving = Leaving;
+        let e = save();
+        assert!(!sealed(&e) && lock::enabled());
+        // It stays on: sealed again.
+        drop(leaving);
+        assert!(sealed(&save()));
+        assert!(lock::off_now() && !sealed(&save()));
+        assert_eq!(keys::decrypt_secret(&e), "first");
     }
 
     /// (The build machine is root, whom a folder without write permission doesn't stop: only this thread isn't.)

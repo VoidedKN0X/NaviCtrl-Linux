@@ -76,6 +76,12 @@ fn cached(kind: &str) -> Option<[u8; 32]> {
     CACHE.lock().ok()?.as_ref()?.get(kind).copied()
 }
 
+/// For tests: the key `kind` without a keyring.
+#[cfg(test)]
+pub fn remember(kind: &'static str, key: [u8; 32]) {
+    CACHE.lock().unwrap().get_or_insert_with(HashMap::new).insert(kind, key);
+}
+
 fn on_main() -> bool {
     std::thread::current().name() == Some("main")
 }

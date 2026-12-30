@@ -45,10 +45,13 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     }
     let fields = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_top(8).build();
     let address = adw::EntryRow::builder().title(t("Server address")).input_purpose(gtk::InputPurpose::Url).build();
+    crate::ui::hint::fits(&address);
     address.set_input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::LOWERCASE);
     let user = adw::EntryRow::builder().title(t("Username")).build();
+    crate::ui::hint::fits(&user);
     user.set_input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::LOWERCASE);
     let pass = adw::PasswordEntryRow::builder().title(t("Password")).build();
+    crate::ui::hint::fits(&pass);
     fields.append(&address);
     fields.append(&user);
     fields.append(&pass);
@@ -113,6 +116,11 @@ pub fn page(win: &Window, adding: bool) -> adw::NavigationPage {
     for e in [address.upcast_ref::<gtk::Editable>(), user.upcast_ref(), pass.upcast_ref()] {
         let c = check.clone();
         e.connect_changed(move |_| c());
+    }
+    // Only the password is missing: the rest stands there already.
+    if let Some((url, name)) = accounts::unreadable().filter(|_| !adding) {
+        address.set_text(&url);
+        user.set_text(&name);
     }
     let attempt: std::rc::Rc<dyn Fn(String)> = {
         let (w, user, pass, error, busy, go, local, address) = (win.clone(), user.clone(), pass.clone(), error.clone(), busy.clone(), go.clone(), local.clone(), address.clone());

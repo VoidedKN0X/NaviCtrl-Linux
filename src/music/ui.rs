@@ -754,6 +754,8 @@ fn queue_panel() -> gtk::Widget {
     head.set_margin_end(8);
     let left = widgets::label("");
     left.set_hexpand(true);
+    left.set_ellipsize(gtk::pango::EllipsizeMode::None);
+    left.set_wrap(true);
     head.append(&left);
     let endless = gtk::Image::builder().icon_name("media-playlist-repeat-symbolic").tooltip_text(t("Endless")).css_classes(["accent-text"]).visible(false).build();
     head.append(&endless);

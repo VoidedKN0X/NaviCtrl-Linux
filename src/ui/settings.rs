@@ -14,6 +14,7 @@ use crate::data::prefs::{PEQ_MAX_BANDS, PEQ_MAX_GAIN_TENTHS, PEQ_MAX_HZ, PEQ_MAX
 use crate::i18n::{f, p, t};
 use crate::music::dsp;
 use crate::rt;
+use crate::ui::fmt;
 use crate::ui::lock::Request;
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
@@ -377,14 +378,14 @@ fn confirm_import(win: &Window, body: &gtk::Box, text: &str) {
 fn hz_label(hz: i32) -> String {
     if hz >= 1000 {
         let k = hz as f64 / 1000.0;
-        if k >= 10.0 || k.fract() == 0.0 { format!("{} kHz", k as i32) } else { format!("{k:.1} kHz") }
+        if k >= 10.0 || k.fract() == 0.0 { format!("{} kHz", k as i32) } else { fmt::decimal(&format!("{k:.1} kHz")) }
     } else {
         format!("{hz} Hz")
     }
 }
 
 fn db_label(tenths: f64) -> String {
-    f("{a0} dB", &[("a0", &format!("{:+.1}", tenths / 10.0))])
+    f("{a0} dB", &[("a0", &fmt::decimal(&format!("{:+.1}", tenths / 10.0)))])
 }
 
 /// Saves a moment after the last change (sliders), so dragging doesn't write the file every step.
@@ -489,13 +490,13 @@ fn fill_eq(win: &Window, body: &gtk::Box) {
         scale.set_value(levels.get(band).copied().unwrap_or(0) as f64);
         scale.set_hexpand(true);
         scale.add_css_class("eq-scale");
-        let val = gtk::Label::builder().label(f("{a0} dB", &[("a0", &format!("{:+.1}", levels.get(band).copied().unwrap_or(0) as f64 / 100.0))])).width_chars(9).xalign(1.0).css_classes(["mono", "dim-label", "caption"]).build();
+        let val = gtk::Label::builder().label(f("{a0} dB", &[("a0", &fmt::decimal(&format!("{:+.1}", levels.get(band).copied().unwrap_or(0) as f64 / 100.0)))])).width_chars(9).xalign(1.0).css_classes(["mono", "dim-label", "caption"]).build();
         row.append(&scale);
         row.append(&val);
         let generation_now = generation.clone();
         scale.connect_value_changed(move |sc| {
             let v = (sc.value() / 50.0).round() as i32 * 50;
-            val.set_label(&f("{a0} dB", &[("a0", &format!("{:+.1}", v as f64 / 100.0))]));
+            val.set_label(&f("{a0} dB", &[("a0", &fmt::decimal(&format!("{:+.1}", v as f64 / 100.0)))]));
             let mut now = prefs::load();
             let mut lv = dsp::eq_levels(&now);
             lv[band] = v;
@@ -653,7 +654,7 @@ fn parametric(win: &Window, s: &prefs::Prefs, refill: Rc<dyn Fn()>) -> Group {
             let (b, pre) = shared.borrow().clone();
             let peak = dsp::peak_db(&b, pre);
             warn.set_visible(peak > 0.05);
-            warn.set_label(&f("The curve goes {a0} dB above 0. Loud passages can distort: lower the preamp by that much.", &[("a0", &format!("{peak:.1}"))]));
+            warn.set_label(&f("The curve goes {a0} dB above 0. Loud passages can distort: lower the preamp by that much.", &[("a0", &fmt::decimal(&format!("{peak:.1}")))]));
         }
     };
     show_warn();
@@ -679,7 +680,7 @@ fn parametric(win: &Window, s: &prefs::Prefs, refill: Rc<dyn Fn()>) -> Group {
     g.add(&gtk::ListBoxRow::builder().activatable(false).child(&col).build());
     for (i, b) in bands.iter().enumerate() {
         let (w, r) = (win.clone(), refill.clone());
-        g.add(&widgets::nav_row(&format!("{}  ·  {}", b.kind.label(), hz_label(b.hz)), Some(&f("{a0} dB  ·  Q {a1}", &[("a0", &format!("{:+.1}", b.gain_tenths as f64 / 10.0)), ("a1", &format!("{:.2}", b.q_hundredths as f64 / 100.0))])), None, move || band_editor(&w, i, r.clone())));
+        g.add(&widgets::nav_row(&format!("{}  ·  {}", b.kind.label(), hz_label(b.hz)), Some(&f("{a0} dB  ·  Q {a1}", &[("a0", &fmt::decimal(&format!("{:+.1}", b.gain_tenths as f64 / 10.0))), ("a1", &fmt::decimal(&format!("{:.2}", b.q_hundredths as f64 / 100.0)))])), None, move || band_editor(&w, i, r.clone())));
     }
     if bands.len() < PEQ_MAX_BANDS {
         let (w, r) = (win.clone(), refill.clone());
@@ -766,14 +767,14 @@ fn band_editor(win: &Window, index: usize, refill: Rc<dyn Fn()>) {
             db_label(b.gain_tenths as f64)
         })
     }));
-    col.append(&slider(t("Width"), format!("Q {:.2}", band.q_hundredths as f64 / 100.0), q_to_pos(band.q_hundredths), {
+    col.append(&slider(t("Width"), fmt::decimal(&format!("Q {:.2}", band.q_hundredths as f64 / 100.0)), q_to_pos(band.q_hundredths), {
         let (cur, save) = (current.clone(), save.clone());
         Rc::new(move |pos| {
             let mut b = cur.get();
             b.q_hundredths = pos_to_q(pos);
             cur.set(b);
             save(b);
-            format!("Q {:.2}", b.q_hundredths as f64 / 100.0)
+            fmt::decimal(&format!("Q {:.2}", b.q_hundredths as f64 / 100.0))
         })
     }));
     col.append(&gtk::Label::builder().label(t("A higher Q is narrower. For a shelf, Q sets how steep the step is (0.71 is the usual).")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["dim-label", "caption"]).build());
