@@ -4,6 +4,14 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2026-12-31)
+
+**Fixed: a rare crash.** NaviCtrl could, rarely, close by itself while a window to save a file closed.
+
+Nothing else in it is different to use.
+
+Seen on a PC with the phone's system and a made-up server: a settings file saved, cancelled and replaced; a rating given, an equalizer band changed, a playlist renamed and a song shared; every page in German and French on a screen of 360 points; at rest at most 10 ms of processor time in 30 seconds. On a Fairphone 6: the update from 1.0.28 with a PIN, a wrong and the right PIN, and three fresh starts. Not tried: a real server, and the window to save a file on the phone itself. The crash was too rare to show that it is gone in the app itself.
+
 ## v1.0.28 (2026-12-31)
 
 **Fixed:** **The small player over a list** is solid now. It let a little of what lies under it show through, so a song's title could be seen between the player's own words.
