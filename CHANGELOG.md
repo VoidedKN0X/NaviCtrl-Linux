@@ -4,6 +4,12 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-31)
+
+**Fixed:** **The small player over a list** is solid now. It let a little of what lies under it show through, so a song's title could be seen between the player's own words.
+
+Tested on a PC with the phone's system and made-up data: the player over the song list, light and dark, in normal and double text size; the pages in a window 360 px wide in larger text, in German and French; the player left alone for 30 seconds while playing. On a Fairphone 6: the update from 1.0.27 with a PIN, a wrong and the right PIN, the player over the song list in the light look.
+
 ## v1.0.27 (2026-12-30)
 
 **"Forgot PIN?"** now asks this phone's keyring first. When the keyring was shut and its question was closed or not answered, the accounts, downloads and played music kept on the phone were deleted, and only then it turned out that the lock couldn't go. Now nothing is deleted until the keyring is open. (Found in tests on a PC with the phone's system.)
