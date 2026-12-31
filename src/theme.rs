@@ -160,8 +160,8 @@ fn css(dark: bool, black: bool) -> String {
     // The floating tab bar: the highest tone, see-through (42%), or solid with "Reduce transparency".
     let bar = if reduce { t.highest.hex() } else { t.highest.rgba(0.42) };
     let edge = if dark { "rgba(255, 255, 255, 0.07)" } else { "rgba(255, 255, 255, 0.6)" };
-    // The mini player (CtrlColors.BarFill): a fixed 92% fill, unblurred, as on Android.
-    let mini = if dark { "rgba(17, 18, 21, 0.92)" } else { "rgba(255, 255, 255, 0.92)" };
+    // The mini player (CtrlColors.BarFill), solid: nothing blurs behind it, so the list's words showed through.
+    let mini = if dark { "#111215" } else { "#FFFFFF" };
     let css = format!(
         ":root {{
   --accent-bg-color: {accent};

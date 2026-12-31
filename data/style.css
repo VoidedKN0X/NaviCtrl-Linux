@@ -135,7 +135,7 @@ button.avatar-button avatar { border-radius: 12px; }
 .mini-slot > * { margin: 0 12px 8px 12px; }
 
 /* music */
-/* The mini player floats over the content (MiniPlayer.kt): 22 corners, BarFill (92%, unblurred),
+/* The mini player floats over the content (MiniPlayer.kt): 22 corners, BarFill (solid),
    the control outline, no shadow. */
 .mini-player { border-radius: 22px; background: var(--ctrl-mini); border: 1px solid var(--ctrl-border); box-shadow: none; }
 .mini-slot-home > .mini-player { margin: 0 20px; }
