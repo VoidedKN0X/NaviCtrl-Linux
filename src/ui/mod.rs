@@ -3,6 +3,7 @@ pub mod fit;
 pub mod calm;
 pub mod inview;
 pub mod room;
+pub mod slider;
 pub mod through;
 pub mod title_slot;
 pub mod unreadable;

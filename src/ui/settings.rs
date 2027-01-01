@@ -494,9 +494,11 @@ fn fill_eq(win: &Window, body: &gtk::Box) {
         row.append(&scale);
         row.append(&val);
         let generation_now = generation.clone();
-        scale.connect_value_changed(move |sc| {
-            let v = (sc.value() / 50.0).round() as i32 * 50;
-            val.set_label(&f("{a0} dB", &[("a0", &fmt::decimal(&format!("{:+.1}", v as f64 / 100.0)))]));
+        let whole = |v: f64| (v / 50.0).round() as i32 * 50;
+        scale.connect_value_changed(move |sc| val.set_label(&f("{a0} dB", &[("a0", &fmt::decimal(&format!("{:+.1}", whole(sc.value()) as f64 / 100.0)))])));
+        // (The sound and the preset stay as they are while a finger is only on its way past.)
+        crate::ui::slider::sends(&scale, move |v| {
+            let v = whole(v);
             let mut now = prefs::load();
             let mut lv = dsp::eq_levels(&now);
             lv[band] = v;
@@ -528,9 +530,9 @@ fn fill_eq(win: &Window, body: &gtk::Box) {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1000.0, 10.0);
     scale.set_value(s.bass_boost as f64);
     let generation_now = generation.clone();
-    scale.connect_value_changed(move |sc| {
-        let v = sc.value().round() as i32;
-        val.set_label(&pct(v));
+    scale.connect_value_changed(move |sc| val.set_label(&pct(sc.value().round() as i32)));
+    crate::ui::slider::sends(&scale, move |v| {
+        let v = v.round() as i32;
         let mut now = prefs::load();
         now.bass_boost = v;
         dsp::preview(&now);
@@ -662,9 +664,10 @@ fn parametric(win: &Window, s: &prefs::Prefs, refill: Rc<dyn Fn()>) -> Group {
     let generation_now = Rc::new(Cell::new(0u32));
     {
         let (shared, area, show_warn, generation_now) = (shared.clone(), area.clone(), show_warn.clone(), generation_now.clone());
-        scale.connect_value_changed(move |sc| {
-            let v = ((sc.value() / 5.0).round() as i32) * 5;
-            val.set_label(&db_label(v as f64));
+        let whole = |v: f64| ((v / 5.0).round() as i32) * 5;
+        scale.connect_value_changed(move |sc| val.set_label(&db_label(whole(sc.value()) as f64)));
+        crate::ui::slider::sends(&scale, move |v| {
+            let v = whole(v);
             shared.borrow_mut().1 = v;
             area.queue_draw();
             if let Some(d) = area.first_child() {
@@ -733,14 +736,21 @@ fn band_editor(win: &Window, index: usize, refill: Rc<dyn Fn()>) {
         }
     });
     col.append(&kinds);
-    let slider = |label: &str, value: String, pos: f64, on: Rc<dyn Fn(f64) -> String>| {
+    // (`band_at`: the band with the slider at that place, and how it is called.)
+    let slider = |label: &str, value: String, pos: f64, band_at: Rc<dyn Fn(f64) -> (PeqBand, String)>| {
         let top = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         top.append(&gtk::Label::builder().label(label).xalign(0.0).hexpand(true).build());
         let v = gtk::Label::builder().label(value).css_classes(["mono", "dim-label"]).build();
         top.append(&v);
         let sc = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.001);
         sc.set_value(pos);
-        sc.connect_value_changed(move |s| v.set_label(&on(s.value())));
+        let (cur, save, at) = (current.clone(), save.clone(), band_at.clone());
+        sc.connect_value_changed(move |s| v.set_label(&at(s.value()).1));
+        crate::ui::slider::sends(&sc, move |pos| {
+            let b = band_at(pos).0;
+            cur.set(b);
+            save(b);
+        });
         let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
         b.append(&top);
         b.append(&sc);
@@ -748,33 +758,27 @@ fn band_editor(win: &Window, index: usize, refill: Rc<dyn Fn()>) {
     };
     let max = PEQ_MAX_GAIN_TENTHS as f64;
     col.append(&slider(t("Frequency"), hz_label(band.hz), hz_to_pos(band.hz), {
-        let (cur, save) = (current.clone(), save.clone());
+        let cur = current.clone();
         Rc::new(move |pos| {
             let mut b = cur.get();
             b.hz = pos_to_hz(pos);
-            cur.set(b);
-            save(b);
-            hz_label(b.hz)
+            (b, hz_label(b.hz))
         })
     }));
     col.append(&slider(t("Gain"), db_label(band.gain_tenths as f64), (band.gain_tenths as f64 + max) / (2.0 * max), {
-        let (cur, save) = (current.clone(), save.clone());
+        let cur = current.clone();
         Rc::new(move |pos| {
             let mut b = cur.get();
             b.gain_tenths = (((pos * 2.0 * max - max) / 5.0).round() as i32) * 5;
-            cur.set(b);
-            save(b);
-            db_label(b.gain_tenths as f64)
+            (b, db_label(b.gain_tenths as f64))
         })
     }));
     col.append(&slider(t("Width"), fmt::decimal(&format!("Q {:.2}", band.q_hundredths as f64 / 100.0)), q_to_pos(band.q_hundredths), {
-        let (cur, save) = (current.clone(), save.clone());
+        let cur = current.clone();
         Rc::new(move |pos| {
             let mut b = cur.get();
             b.q_hundredths = pos_to_q(pos);
-            cur.set(b);
-            save(b);
-            fmt::decimal(&format!("Q {:.2}", b.q_hundredths as f64 / 100.0))
+            (b, fmt::decimal(&format!("Q {:.2}", b.q_hundredths as f64 / 100.0)))
         })
     }));
     col.append(&gtk::Label::builder().label(t("A higher Q is narrower. For a shelf, Q sets how steep the step is (0.71 is the usual).")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["dim-label", "caption"]).build());

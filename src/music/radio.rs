@@ -53,7 +53,7 @@ fn web(s: &str) -> Option<url::Url> {
 
 fn http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
-    C.get_or_init(|| reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).timeout(Duration::from_secs(20)).user_agent(format!("NaviCtrl/{} (Linux)", crate::api::VERSION)).build().expect("http client"))
+    C.get_or_init(|| reqwest::Client::builder().referer(false).connect_timeout(Duration::from_secs(15)).timeout(Duration::from_secs(20)).user_agent(format!("NaviCtrl/{} (Linux)", crate::api::VERSION)).build().expect("http client"))
 }
 
 /// The address to play for `station`: its own, or the one inside its playlist file. None: nothing

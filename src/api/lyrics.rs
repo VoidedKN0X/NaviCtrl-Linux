@@ -313,6 +313,8 @@ fn lrclib_http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()
+            // (No Referer: after a redirect it would give the full address here to the other server.)
+            .referer(false)
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(30))
             .https_only(true)
