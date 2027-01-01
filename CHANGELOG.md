@@ -4,6 +4,14 @@ What changed in each release of NaviCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.NaviCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2027-01-01)
+
+**Now playing**
+- "Up next" was cut short after turning the phone or making the window narrower, and while the sleep timer ran. The three buttons now find room again each time: first without their icons, then below each other
+- On its side, the sleep button beside the queue also says how long the timer still runs
+
+Seen on a PC with the phone's system, with a made-up server: the page with long names in four languages, in three text sizes, on five window sizes, with and without the sleep timer; 14 pages in German and French on a screen of 360 points; 400 starts. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: the buttons
+
 ## v1.0.29 (2026-12-31)
 
 **Fixed: a rare crash.** NaviCtrl could, rarely, close by itself while a window to save a file closed.
