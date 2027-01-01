@@ -352,31 +352,42 @@ pub fn open_now_playing(win: &Window) {
         b.set_hexpand(false);
     }
     // Where the three don't fit whole beside each other (German at 360 px), they go without their
-    // icons rather than cut a label short.
-    {
+    // icons rather than cut a label short; with large text below each other. Looked at again when the
+    // window gets another width and when the sleep button says how long it still is.
+    let fit_panels = {
         let (p, contents) = (panels.downgrade(), [lyr_c.downgrade(), upn_c.downgrade(), slp_c.downgrade()]);
-        panels.connect_map(move |_| {
-            let (p, contents) = (p.clone(), contents.clone());
-            glib::idle_add_local_once(move || {
-                let Some(p) = p.upgrade() else { return };
-                let avail = p.parent().map(|b| b.width()).unwrap_or(0);
-                let (_, natural, _, _) = p.measure(gtk::Orientation::Horizontal, -1);
-                if avail > 0 && natural > avail {
+        Rc::new(move |width: i32| {
+            let Some(p) = p.upgrade() else { return };
+            let icons = |on: bool| {
+                for c in contents.iter().filter_map(|c| c.upgrade()) {
                     // AdwButtonContent: a box with the icon, then the label.
-                    for c in contents.iter().filter_map(|c| c.upgrade()) {
-                        if let Some(icon) = c.first_child().and_then(|b| b.first_child()).filter(|w| w.is::<gtk::Image>()) {
-                            icon.set_visible(false);
-                        }
-                    }
-                    // Large text: below each other.
-                    if p.measure(gtk::Orientation::Horizontal, -1).1 > avail {
-                        p.set_orientation(gtk::Orientation::Vertical);
-                        p.set_halign(gtk::Align::Fill);
+                    if let Some(icon) = c.first_child().and_then(|b| b.first_child()).filter(|w| w.is::<gtk::Image>()) {
+                        icon.set_visible(on);
                     }
                 }
-            });
-        });
-    }
+            };
+            let fits = |p: &gtk::Box| p.measure(gtk::Orientation::Horizontal, -1).1 <= width - 40;
+            p.set_orientation(gtk::Orientation::Horizontal);
+            p.set_halign(gtk::Align::Center);
+            icons(true);
+            if !fits(&p) {
+                icons(false);
+                if !fits(&p) {
+                    p.set_orientation(gtk::Orientation::Vertical);
+                    p.set_halign(gtk::Align::Fill);
+                }
+            }
+        })
+    };
+    // (The one beside the player on a wide screen says the same.)
+    let (s_b, s_c) = panel_button("weather-clear-night-symbolic", t("Sleep"));
+    s_b.set_hexpand(false);
+    let room = Rc::new(Cell::new(0));
+    let (fp, r) = (fit_panels.clone(), room.clone());
+    crate::ui::fit::when_sized(&panels, move |_, width| {
+        r.set(width);
+        fp(width);
+    });
     let w2 = win.clone();
     lyr.connect_clicked(move |_| lyrics_sheet(&w2));
     let w2 = win.clone();
@@ -391,8 +402,8 @@ pub fn open_now_playing(win: &Window) {
     let fill = {
         let (from_label, art) = (from_label.clone(), art.clone());
         let (stop, more, live, times, album, lyr, prev, next) = (stop.clone(), more.clone(), live.clone(), times.clone(), album.clone(), lyr.clone(), prev.clone(), next.clone());
-        let (stack, album_l, title, artist_l, scale, pos, dur, shuffle, play, play_spin, repeat, scrub, heart, slp, slp_c) =
-            (stack.clone(), album_l.clone(), title.clone(), artist_l.clone(), scale.clone(), pos.clone(), dur.clone(), shuffle.clone(), play.clone(), play_spin.clone(), repeat.clone(), scrub.clone(), heart.clone(), slp.clone(), slp_c.clone());
+        let (stack, album_l, title, artist_l, scale, pos, dur, shuffle, play, play_spin, repeat, scrub, heart, slp, slp_c, s_b) =
+            (stack.clone(), album_l.clone(), title.clone(), artist_l.clone(), scale.clone(), pos.clone(), dur.clone(), shuffle.clone(), play.clone(), play_spin.clone(), repeat.clone(), scrub.clone(), heart.clone(), slp.clone(), slp_c.clone(), s_b.clone());
         move |s: &State| {
             stack.set_visible_child_name(if s.has_media() { "player" } else { "empty" });
             // Nothing plays: no "playing from", menu or stop above an empty page.
@@ -441,14 +452,16 @@ pub fn open_now_playing(win: &Window) {
             heart.set_icon_name(if starred { "emote-love-symbolic" } else { "heart-outline-symbolic" });
             heart.set_tooltip_text(Some(if starred { t("Remove from favourites") } else { t("Add to favourites") }));
             if starred { heart.add_css_class("np-on") } else { heart.remove_css_class("np-on") }
-            match sleep_label(s) {
-                Some(l) => {
-                    slp_c.set_label(&l);
-                    slp.add_css_class("selected");
-                }
-                None => {
-                    slp_c.set_label(t("Sleep"));
-                    slp.remove_css_class("selected");
+            let left = sleep_label(s);
+            for b in [&slp, &s_b] {
+                if left.is_some() { b.add_css_class("selected") } else { b.remove_css_class("selected") }
+            }
+            let l = left.unwrap_or_else(|| t("Sleep").to_string());
+            if slp_c.label() != l {
+                slp_c.set_label(&l);
+                s_c.set_label(&l);
+                if room.get() > 0 {
+                    fit_panels(room.get());
                 }
             }
         }
@@ -480,8 +493,6 @@ pub fn open_now_playing(win: &Window) {
     q_b.set_hexpand(false);
     l_b.set_hexpand(false);
     let w3 = win.clone();
-    let (s_b, _) = panel_button("weather-clear-night-symbolic", t("Sleep"));
-    s_b.set_hexpand(false);
     s_b.connect_clicked(move |_| sleep_sheet(&w3));
     side_buttons.append(&q_b);
     side_buttons.append(&l_b);
